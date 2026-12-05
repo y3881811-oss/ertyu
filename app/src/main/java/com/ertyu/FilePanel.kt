@@ -333,6 +333,7 @@ fun FilePanel(
             onEditPermission = { item -> vm.openPermissionDialog(item) },
             onToggleStar = { items -> vm.toggleStar(items) },
             onBatchImage = { items -> vm.openBatchImage(items) },
+            onEditAudioTag = { item -> vm.openAudioTag(item) },
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },
@@ -344,6 +345,7 @@ fun FilePanel(
         BatchMkdirDialog(vm)
         PermissionDialog(vm)
         BatchImageDialog(vm)
+        AudioTagDialog(vm)
         ExtractOptionsDialog(vm)
         CompressOptionsDialog(vm)
     }

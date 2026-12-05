@@ -59,6 +59,7 @@ fun SelectionActionSheet(
     onEditPermission: ((FileItem) -> Unit)? = null,
     onToggleStar: ((List<FileItem>) -> Unit)? = null,
     onBatchImage: ((List<FileItem>) -> Unit)? = null,
+    onEditAudioTag: ((FileItem) -> Unit)? = null,
     onBatchInstall: ((List<FileItem>) -> Unit)? = null,
     onViewManifest: ((FileItem) -> Unit)? = null,
     onSplit: ((FileItem) -> Unit)? = null,
@@ -173,6 +174,9 @@ fun SelectionActionSheet(
                     SheetItem("移入隐私空间") { cb(selectedItems); onDismiss() }
                 }
                 if (isSingle && singleItem != null) {
+                    onEditAudioTag?.let { cb ->
+                        SheetItem("编辑音频标签") { cb(singleItem); onDismiss() }
+                    }
                     onEditPermission?.let { cb ->
                         SheetItem("修改权限 (chmod)") { cb(singleItem); onDismiss() }
                     }
