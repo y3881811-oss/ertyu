@@ -332,6 +332,7 @@ fun FilePanel(
             onImportToVault = { items -> vm.requestImportToVault(items) },
             onEditPermission = { item -> vm.openPermissionDialog(item) },
             onToggleStar = { items -> vm.toggleStar(items) },
+            onBatchImage = { items -> vm.openBatchImage(items) },
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },
@@ -342,6 +343,7 @@ fun FilePanel(
         FileConflictDialog(state = conflictState, onDismiss = { vm.clearConflictState() })
         BatchMkdirDialog(vm)
         PermissionDialog(vm)
+        BatchImageDialog(vm)
         ExtractOptionsDialog(vm)
         CompressOptionsDialog(vm)
     }

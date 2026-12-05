@@ -58,6 +58,7 @@ fun SelectionActionSheet(
     onImportToVault: ((List<FileItem>) -> Unit)? = null,
     onEditPermission: ((FileItem) -> Unit)? = null,
     onToggleStar: ((List<FileItem>) -> Unit)? = null,
+    onBatchImage: ((List<FileItem>) -> Unit)? = null,
     onBatchInstall: ((List<FileItem>) -> Unit)? = null,
     onViewManifest: ((FileItem) -> Unit)? = null,
     onSplit: ((FileItem) -> Unit)? = null,
@@ -161,6 +162,9 @@ fun SelectionActionSheet(
                 }
                 onBatchChecksum?.let { cb ->
                     SheetItem("校验哈希 (SHA-256)") { cb(selectedItems); onDismiss() }
+                }
+                onBatchImage?.let { cb ->
+                    SheetItem("批量图片处理") { cb(selectedItems); onDismiss() }
                 }
                 onToggleStar?.let { cb ->
                     SheetItem("星标 / 取消星标") { cb(selectedItems); onDismiss() }
