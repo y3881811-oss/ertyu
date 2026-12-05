@@ -25,6 +25,8 @@ class MyApplication : Application() {
         com.ertyu.engine.GroupPrefs.init(this)
         // 加密 7z 需要的 7zz 组件（没有就降级提示）
         com.ertyu.engine.SevenZipCli.init(this)
+        // 文件星标
+        com.ertyu.engine.FileTagStore.init(this)
         // 搜索历史
         SearchHistoryStore.init(this)
         

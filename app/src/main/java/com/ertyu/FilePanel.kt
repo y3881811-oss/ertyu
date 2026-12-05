@@ -83,8 +83,13 @@ fun FilePanel(
     val groupEnabled by com.ertyu.engine.GroupPrefs.enabled.collectAsState()
     val hiddenExts by HiddenExtHolder.exts.collectAsState()
     val hiddenExtEnabled by HiddenExtHolder.enabled.collectAsState()
-    val shownItems = remember(state.items, hiddenExts, hiddenExtEnabled) {
-        state.items.filter { it.isDirectory || !HiddenExtHolder.isHidden(it.name) }
+    val onlyStarred by com.ertyu.engine.FileTagStore.onlyStarred.collectAsState()
+    val starredSet by com.ertyu.engine.FileTagStore.starred.collectAsState()
+    val shownItems = remember(state.items, hiddenExts, hiddenExtEnabled, onlyStarred, starredSet) {
+        state.items.filter { item ->
+            (!onlyStarred || starredSet.contains(item.path)) &&
+                (item.isDirectory || !HiddenExtHolder.isHidden(item.name))
+        }
     }
     val hiddenCount = state.items.size - shownItems.size
 
@@ -326,6 +331,7 @@ fun FilePanel(
             onBatchChecksum = { items -> vm.openBatchChecksum(items) },
             onImportToVault = { items -> vm.requestImportToVault(items) },
             onEditPermission = { item -> vm.openPermissionDialog(item) },
+            onToggleStar = { items -> vm.toggleStar(items) },
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },

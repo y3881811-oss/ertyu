@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.DeleteForever
@@ -72,6 +73,7 @@ fun DrawerContent(
     val settings by vm.settingsState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val groupOn by com.ertyu.engine.GroupPrefs.enabled.collectAsState()
+    val onlyStarredOn by com.ertyu.engine.FileTagStore.onlyStarred.collectAsState()
     val volumes = remember { StorageScanner.scanAll() }
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -196,6 +198,10 @@ fun DrawerContent(
             DrawerItem("批量新建文件夹", Icons.Default.CreateNewFolder) {
                 onDismiss()
                 vm.openBatchMkdir(true)
+            }
+            DrawerItem(if (onlyStarredOn) "只看星标：开" else "只看星标：关", Icons.Default.Star) {
+                onDismiss()
+                vm.setOnlyStarred(!onlyStarredOn)
             }
             DrawerItem("隐私空间", Icons.Default.Lock) {
                 onDismiss()
