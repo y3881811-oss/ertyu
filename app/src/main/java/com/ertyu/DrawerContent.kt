@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -202,6 +203,12 @@ fun DrawerContent(
             DrawerItem(if (onlyStarredOn) "只看星标：开" else "只看星标：关", Icons.Default.Star) {
                 onDismiss()
                 vm.setOnlyStarred(!onlyStarredOn)
+            }
+            DrawerItem("当前目录占用图", Icons.Default.GridView) {
+                onDismiss()
+                vm.leftPanel.value.currentUri?.path?.let { p ->
+                    vm.openTreemap(java.io.File(p))
+                } ?: vm.showToast("当前目录不可用")
             }
             DrawerItem("隐私空间", Icons.Default.Lock) {
                 onDismiss()
