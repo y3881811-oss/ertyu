@@ -27,6 +27,7 @@ class MyApplication : Application() {
         com.ertyu.engine.SevenZipCli.init(this)
         // 文件星标
         com.ertyu.engine.FileTagStore.init(this)
+        com.ertyu.engine.BackupStore.init(this)
         // 搜索历史
         SearchHistoryStore.init(this)
         

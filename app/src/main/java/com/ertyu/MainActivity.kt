@@ -103,6 +103,8 @@ class MainActivity : ComponentActivity() {
             // 硬件键盘快捷键（平板/外接键盘）：F5 刷新、Ctrl+H 隐藏文件、Ctrl+G 网格
             val keyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
+            // 到期备份任务在启动时跑一次
+            LaunchedEffect(Unit) { runCatching { vm.runDueBackups() } }
             fun handleShortcut(event: androidx.compose.ui.input.key.KeyEvent): Boolean {
                 if (event.type != KeyEventType.KeyDown) return false
                 if (event.isCtrlPressed) {

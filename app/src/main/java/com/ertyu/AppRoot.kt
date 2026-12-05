@@ -24,6 +24,7 @@ import com.ertyu.model.LogStateHolder
 import com.ertyu.model.SftpHolder
 import com.ertyu.model.SafeModeHolder
 import com.ertyu.model.SpaceAnalyzerHolder
+import com.ertyu.model.BackupHolder
 import com.ertyu.model.TreemapHolder
 import com.ertyu.model.VaultHolder
 
@@ -85,6 +86,7 @@ fun AppRoot(vm: MainViewModel) {
     val hiddenExtVisible by HiddenExtHolder.visible.collectAsState()
     val vaultState by VaultHolder.state.collectAsState()
     val treemapState by TreemapHolder.state.collectAsState()
+    val backupState by BackupHolder.state.collectAsState()
     val dirCompareState by DirCompareHolder.state.collectAsState()
     val batchChecksumState by BatchChecksumHolder.state.collectAsState()
     val sftpState by SftpHolder.state.collectAsState()
@@ -276,6 +278,10 @@ fun AppRoot(vm: MainViewModel) {
         }
         hiddenExtVisible -> {
             HiddenExtScreen(vm)
+        }
+        backupState.visible -> {
+            BackHandler { vm.closeBackup() }
+            BackupScreen(vm)
         }
         treemapState.visible -> {
             BackHandler { vm.exitTreemap() }
