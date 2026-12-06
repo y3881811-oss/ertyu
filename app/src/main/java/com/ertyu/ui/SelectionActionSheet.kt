@@ -79,6 +79,7 @@ fun SelectionActionSheet(
         try {
             val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText(label, text))
+            com.ertyu.engine.ClipboardHistory.add(text)
         } catch (_: Exception) {
         }
     }

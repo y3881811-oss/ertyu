@@ -35,6 +35,12 @@ fun FileConflictDialog(
                 )
                 Spacer(Modifier.height(16.dp))
                 Text("请选择如何处理这些文件：")
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "「覆盖」会先把旧文件移入回收站，复制失败时仍可恢复；无法移入时会跳过该项，不会直接删除。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         confirmButton = {

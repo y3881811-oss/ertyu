@@ -38,8 +38,16 @@ fun MainViewModel.confirmDelete(useTrash: Boolean) {
         val path = item.uri.path
         if (useTrash && path != null) {
             val ok = RecycleBinManager.moveToTrash(getApplication(), File(path), item.isDirectory, item.size)
-            if (ok) { AppLogger.i("FileOps", "已移入回收站: ${item.name}"); _toast.value = "已移入回收站" }
-            else { AppLogger.e("FileOps", "移入回收站失败，尝试直接删除: ${item.name}"); engine.delete(item.uri) }
+            if (ok) {
+                AppLogger.i("FileOps", "已移入回收站: ${item.name}")
+                _toast.value = "已移入回收站"
+            } else {
+                // 回收站失败时绝不静默直删：用户选的是可恢复删除，这里中止并说明
+                AppLogger.e("FileOps", "移入回收站失败，已中止删除: ${item.name}")
+                _toast.value = "移入回收站失败，未删除文件（空间不足或路径受限）"
+                refresh(isLeft)
+                return@launch
+            }
         } else {
             engine.delete(item.uri)
             AppLogger.i("FileOps", "直接删除: ${item.name}")
@@ -110,11 +118,27 @@ private fun MainViewModel.executePaste(
         var skipCount = 0
 
         for (item in targets) {
+            var aborted = false
             val conflictItem = flowOf(targetIsLeft).value.items.find { it.name == item.name }
             if (conflictItem != null) {
                 when (action) {
                     ConflictAction.SKIP -> { skipCount++; continue }
-                    ConflictAction.OVERWRITE -> { engine.delete(conflictItem.uri); targetNames.remove(conflictItem.name) }
+                    ConflictAction.OVERWRITE -> {
+                        // 覆盖前先把旧目标移入回收站，复制失败时用户仍可恢复
+                        val oldPath = conflictItem.uri.path
+                        val trashed = if (oldPath != null) {
+                            RecycleBinManager.moveToTrash(
+                                getApplication(), File(oldPath), conflictItem.isDirectory, conflictItem.size
+                            )
+                        } else false
+                        if (!trashed) {
+                            // 回收站不可用时中止这项，避免不可恢复的覆盖
+                            skipCount++
+                            aborted = true
+                            AppLogger.e("FileOps", "覆盖中止：无法把旧目标移入回收站 ${conflictItem.name}")
+                        }
+                        targetNames.remove(conflictItem.name)
+                    }
                     ConflictAction.KEEP_BOTH -> {
                         val newName = generateUniqueFileName(conflictItem.name, targetNames)
                         engine.rename(conflictItem.uri, newName)
@@ -123,6 +147,7 @@ private fun MainViewModel.executePaste(
                     else -> {}
                 }
             }
+            if (aborted) continue
             val ok = if (isMove) engine.move(item.uri, targetUri) { p -> _fileTransferState.update { it.copy(copiedBytes = totalCopied + p.copied, speedText = formatSpeed(p.speed)) } }
                      else engine.copy(item.uri, targetUri) { p -> _fileTransferState.update { it.copy(copiedBytes = totalCopied + p.copied, speedText = formatSpeed(p.speed)) } }
             if (ok) { totalCopied += item.size; targetNames.add(item.name) }
@@ -186,7 +211,20 @@ private fun MainViewModel.executeBatchCopy(fromLeft: Boolean, targets: List<File
             if (conflictItem != null) {
                 when (action) {
                     ConflictAction.SKIP -> continue
-                    ConflictAction.OVERWRITE -> { engine.delete(conflictItem.uri); targetNames.remove(conflictItem.name) }
+                    ConflictAction.OVERWRITE -> {
+                        // 覆盖前先把旧目标移入回收站，复制失败仍可恢复；失败则跳过该项
+                        val oldPath = conflictItem.uri.path
+                        val trashed = if (oldPath != null) {
+                            RecycleBinManager.moveToTrash(
+                                getApplication(), File(oldPath), conflictItem.isDirectory, conflictItem.size
+                            )
+                        } else false
+                        if (!trashed) {
+                            AppLogger.e("FileOps", "覆盖中止：无法移入回收站 ${conflictItem.name}")
+                            continue
+                        }
+                        targetNames.remove(conflictItem.name)
+                    }
                     ConflictAction.KEEP_BOTH -> {
                         val newName = generateUniqueFileName(conflictItem.name, targetNames)
                         engine.rename(conflictItem.uri, newName); targetNames.remove(conflictItem.name); targetNames.add(newName)
