@@ -12,8 +12,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 fun MainViewModel.openWatermark(items: List<FileItem>) {
-    val imgs = items.filter { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase()
-        in setOf("jpg", "jpeg", "png", "webp", "bmp") }
+    val imageExts = setOf("jpg", "jpeg", "png", "webp", "bmp")
+    val imgs = items.filter { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in imageExts }
     if (imgs.isEmpty()) {
         showToast("选中的项目里没有图片")
         return

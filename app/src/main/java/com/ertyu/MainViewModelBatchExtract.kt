@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import com.ertyu.engine.AppLogger
 import com.ertyu.engine.ArchiveEngine
 import com.ertyu.model.FileItem
-import com.ertyu.model.FileTransferStateHolder
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
