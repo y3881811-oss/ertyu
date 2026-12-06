@@ -52,10 +52,25 @@ fun ImageViewerScreen(vm: MainViewModel) {
         true
     }
 
+    ExifDialog(vm)
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(state.fileName, maxLines = 1) },
+                actions = {
+                    IconButton(onClick = {
+                        state.uri?.path?.let { p ->
+                            vm.openExif(com.ertyu.model.FileItem(
+                                name = state.fileName,
+                                uriString = p,
+                                uri = android.net.Uri.fromFile(java.io.File(p)),
+                                isDirectory = false,
+                                path = p
+                            ))
+                        }
+                    }) { Icon(androidx.compose.material.icons.Icons.Default.Info, contentDescription = "图片信息") }
+                },
                 navigationIcon = {
                     IconButton(onClick = { vm.closeImageViewer() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")

@@ -24,6 +24,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.automirrored.filled.Redo
+import kotlinx.coroutines.delay
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -51,12 +54,23 @@ import androidx.compose.ui.unit.sp
 fun EditorScreen(vm: MainViewModel) {
     val state by vm.editor.collectAsState()
 
+    val undoRedo by com.ertyu.model.UndoRedoHolder.state.collectAsState()
     var showDiscardDialog by remember { mutableStateOf(false) }
     var jumpLineText by remember { mutableStateOf("") }
     var fieldValue by remember {
         mutableStateOf(TextFieldValue(state.content))
     }
 
+    LaunchedEffect(state.uri?.toString()) {
+        vm.resetUndoRedo(state.content)
+    }
+    // 自动保存：停止输入 3 秒且有改动时保存
+    LaunchedEffect(state.content, state.isDirty) {
+        if (state.isDirty && !state.isLoading) {
+            delay(3000)
+            if (state.isDirty) vm.saveEditor()
+        }
+    }
     LaunchedEffect(state.content) {
         if (fieldValue.text != state.content) {
             fieldValue = fieldValue.copy(text = state.content)
@@ -85,6 +99,14 @@ fun EditorScreen(vm: MainViewModel) {
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = { vm.undoEditor { text -> fieldValue = androidx.compose.ui.text.input.TextFieldValue(text) } },
+                        enabled = undoRedo.canUndo
+                    ) { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "撤销") }
+                    IconButton(
+                        onClick = { vm.redoEditor { text -> fieldValue = androidx.compose.ui.text.input.TextFieldValue(text) } },
+                        enabled = undoRedo.canRedo
+                    ) { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "重做") }
                     IconButton(onClick = { vm.openFind() }) {
                         Icon(Icons.Default.Search, contentDescription = "查找")
                     }
@@ -143,6 +165,7 @@ fun EditorScreen(vm: MainViewModel) {
                                 onValueChange = { tv ->
                                     fieldValue = tv
                                     vm.updateEditorContent(tv.text)
+                                    vm.recordEditorEdit(tv.text)
                                     val offset = tv.selection.start
                                         .coerceIn(0, tv.text.length)
                                     vm.updateCursorPosition(

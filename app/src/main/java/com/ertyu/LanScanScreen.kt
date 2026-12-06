@@ -159,6 +159,7 @@ private fun copyToClipboard(context: Context, text: String) {
     try {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("ip", text))
+        com.ertyu.engine.ClipboardHistory.add(text)
     } catch (_: Exception) {
     }
 }

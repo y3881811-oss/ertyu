@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
@@ -204,6 +205,10 @@ fun DrawerContent(
             DrawerItem(if (onlyStarredOn) "只看星标：开" else "只看星标：关", Icons.Default.Star) {
                 onDismiss()
                 vm.setOnlyStarred(!onlyStarredOn)
+            }
+            DrawerItem("剪贴板历史", Icons.Default.ContentCopy) {
+                onDismiss()
+                vm.openClipboardHistory()
             }
             DrawerItem("备份与同步", Icons.Default.Backup) {
                 onDismiss()

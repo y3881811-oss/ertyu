@@ -28,6 +28,7 @@ class MyApplication : Application() {
         // 文件星标
         com.ertyu.engine.FileTagStore.init(this)
         com.ertyu.engine.BackupStore.init(this)
+        com.ertyu.engine.ClipboardHistory.init(this)
         // 搜索历史
         SearchHistoryStore.init(this)
         

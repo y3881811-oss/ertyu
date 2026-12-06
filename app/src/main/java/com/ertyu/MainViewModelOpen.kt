@@ -27,6 +27,7 @@ fun MainViewModel.openFile(item: FileItem) {
         com.ertyu.model.ArchiveFormat.isArchive(item.name) -> _zipPrompt.value = ZipPrompt(item)
         ext in TEXT_FILE_EXTS -> openInEditor(item)
         ext in IMAGE_FILE_EXTS -> openInImageViewer(item)
+        ext == "pdf" -> openPdf(item)
     }
 }
 

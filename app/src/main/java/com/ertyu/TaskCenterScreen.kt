@@ -242,6 +242,7 @@ private fun copyTaskError(context: Context, t: TaskItem) {
         }
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("任务错误", text))
+        com.ertyu.engine.ClipboardHistory.add(text)
     } catch (_: Exception) {
     }
 }

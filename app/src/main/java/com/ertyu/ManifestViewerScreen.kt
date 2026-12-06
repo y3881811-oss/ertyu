@@ -119,5 +119,6 @@ private fun copyText(context: Context, text: String) {
     try {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("manifest", text))
+        com.ertyu.engine.ClipboardHistory.add(text)
     } catch (_: Exception) { }
 }
