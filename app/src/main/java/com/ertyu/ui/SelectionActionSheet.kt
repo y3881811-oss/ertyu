@@ -63,6 +63,9 @@ fun SelectionActionSheet(
     onRepairZip: ((FileItem) -> Unit)? = null,
     onWatermark: ((List<FileItem>) -> Unit)? = null,
     onBatchExtractEach: ((List<FileItem>) -> Unit)? = null,
+    onShowProperties: ((FileItem) -> Unit)? = null,
+    onCreateLink: ((FileItem) -> Unit)? = null,
+    onCompressSplit: ((List<FileItem>) -> Unit)? = null,
     onBatchInstall: ((List<FileItem>) -> Unit)? = null,
     onViewManifest: ((FileItem) -> Unit)? = null,
     onSplit: ((FileItem) -> Unit)? = null,
@@ -122,6 +125,9 @@ fun SelectionActionSheet(
                 Spacer(Modifier.height(8.dp))
             } else if (hasArchive) {
                 // 👇 只要有压缩包，就显示解压
+                onCompressSplit?.let { cb ->
+                    SheetItem("打包并分卷") { cb(selectedItems); onDismiss() }
+                }
                 onBatchExtractEach?.let { cb ->
                     if (selectedItems.size > 1) {
                         SheetItem("分别解压到各自目录") { cb(selectedItems); onDismiss() }
@@ -185,6 +191,12 @@ fun SelectionActionSheet(
                     SheetItem("移入隐私空间") { cb(selectedItems); onDismiss() }
                 }
                 if (isSingle && singleItem != null) {
+                    onCreateLink?.let { cb ->
+                        SheetItem("创建硬链接 / 软链接") { cb(singleItem!!); onDismiss() }
+                    }
+                    onShowProperties?.let { cb ->
+                        SheetItem("文件属性") { cb(singleItem!!); onDismiss() }
+                    }
                     onRepairZip?.let { cb ->
                         if (singleItem!!.name.endsWith(".zip", true)) {
                             SheetItem("修复这个 ZIP") { cb(singleItem!!); onDismiss() }

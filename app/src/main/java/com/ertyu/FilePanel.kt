@@ -337,6 +337,9 @@ fun FilePanel(
             onRepairZip = { item -> vm.repairZip(item) },
             onWatermark = { items -> vm.openWatermark(items) },
             onBatchExtractEach = { items -> vm.batchExtractEach(items) },
+            onShowProperties = { item -> vm.openFileProperties(item) },
+            onCreateLink = { item -> vm.openLinkDialog(item) },
+            onCompressSplit = { items -> vm.openCompressSplit(items) },
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },
@@ -350,6 +353,9 @@ fun FilePanel(
         BatchImageDialog(vm)
         AudioTagDialog(vm)
         WatermarkDialog(vm)
+        FilePropsDialog(vm)
+        LinkDialog(vm)
+        CompressSplitDialog(vm)
         ExtractOptionsDialog(vm)
         CompressOptionsDialog(vm)
     }

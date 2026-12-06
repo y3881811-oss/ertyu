@@ -25,6 +25,7 @@ import com.ertyu.model.SftpHolder
 import com.ertyu.model.SafeModeHolder
 import com.ertyu.model.SpaceAnalyzerHolder
 import com.ertyu.model.AppLockHolder
+import com.ertyu.model.StorageOverviewHolder
 import com.ertyu.model.TtsHolder
 import com.ertyu.model.BackupHolder
 import com.ertyu.model.PdfHolder
@@ -154,6 +155,10 @@ fun AppRoot(vm: MainViewModel) {
 
     // ================== 页面路由 ==================
     when {
+        StorageOverviewHolder.state.collectAsState().value.visible -> {
+            BackHandler { vm.closeStorageOverview() }
+            StorageOverviewScreen(vm)
+        }
         TtsHolder.state.collectAsState().value.visible -> {
             BackHandler { vm.closeTts() }
             TtsScreen(vm)
