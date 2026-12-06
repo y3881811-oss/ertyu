@@ -29,7 +29,7 @@ object LinkEngine {
     suspend fun createSymlink(source: File, targetDir: File, name: String): Result = withContext(Dispatchers.IO) {
         try {
             val target = uniqueTarget(targetDir, name)
-            java.nio.file.Files.createSymbolicLink(target.toPath(), source.absolutePath)
+            java.nio.file.Files.createSymbolicLink(target.toPath(), java.nio.file.Paths.get(source.absolutePath))
             Result.Success
         } catch (e: Exception) {
             Result.Failure("无法创建软链接：${e.message}（可能需要 root 或 Shizuku）")

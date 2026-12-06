@@ -1,7 +1,14 @@
 package com.ertyu.model
 
-import com.ertyu.engine.StorageOverviewEngine.VolumeUsage
 import kotlinx.coroutines.flow.MutableStateFlow
+
+data class VolumeUsage(
+    val name: String,
+    val path: String,
+    val total: Long,
+    val used: Long,
+    val free: Long
+)
 
 data class StorageOverviewState(
     val visible: Boolean = false,

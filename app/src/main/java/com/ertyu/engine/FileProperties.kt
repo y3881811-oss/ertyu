@@ -44,7 +44,6 @@ object FilePropertiesEngine {
                     canExecute = file.canExecute(),
                     mimeType = mime,
                     sha256 = hash,
-                    mode = mode
                 )
             }
         }

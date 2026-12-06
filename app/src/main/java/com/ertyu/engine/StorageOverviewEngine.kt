@@ -5,14 +5,7 @@ import android.os.StatFs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-
-data class VolumeUsage(
-    val name: String,
-    val path: String,
-    val total: Long,
-    val used: Long,
-    val free: Long
-)
+import com.ertyu.model.VolumeUsage
 
 object StorageOverviewEngine {
 
@@ -22,15 +15,8 @@ object StorageOverviewEngine {
                 val stat = StatFs(v.path)
                 val total: Long
                 val free: Long
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
-                    total = stat.totalBytes * stat.blockSize.toLong()
-                    free = stat.availableBytes * stat.blockSize.toLong()
-                } else {
-                    @Suppress("DEPRECATION")
-                    total = stat.totalBlocks.toLong() * stat.blockSize.toLong()
-                    @Suppress("DEPRECATION")
-                    free = stat.availableBlocks.toLong() * stat.blockSize.toLong()
-                }
+                total = stat.totalBytes
+                free = stat.availableBytes
                 if (total <= 0) return@mapNotNull null
                 VolumeUsage(v.name, v.path, total, (total - free).coerceAtLeast(0), free)
             } catch (_: Exception) {
