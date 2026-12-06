@@ -68,6 +68,8 @@ fun SelectionActionSheet(
     onCompressSplit: ((List<FileItem>) -> Unit)? = null,
     onEditNote: ((FileItem) -> Unit)? = null,
     onFolderTemplate: ((Boolean) -> Unit)? = null,
+    onSelectByType: ((Boolean) -> Unit)? = null,
+    onBatchExtractPwd: ((List<FileItem>) -> Unit)? = null,
     onBatchInstall: ((List<FileItem>) -> Unit)? = null,
     onViewManifest: ((FileItem) -> Unit)? = null,
     onSplit: ((FileItem) -> Unit)? = null,
@@ -131,6 +133,11 @@ fun SelectionActionSheet(
                 onCompressSplit?.let { cb ->
                     SheetItem("打包并分卷") { cb(selectedItems); onDismiss() }
                 }
+                onBatchExtractPwd?.let { cb ->
+                    if (selectedItems.size > 1) {
+                        SheetItem("批量解压（统一密码）") { cb(selectedItems); onDismiss() }
+                    }
+                }
                 onBatchExtractEach?.let { cb ->
                     if (selectedItems.size > 1) {
                         SheetItem("分别解压到各自目录") { cb(selectedItems); onDismiss() }
@@ -145,6 +152,9 @@ fun SelectionActionSheet(
             // ================== 2. 通用操作 ==================
             onFolderTemplate?.let { cb ->
                 SheetItem("按模板新建文件夹") { cb(true); onDismiss() }
+            }
+            onSelectByType?.let { cb ->
+                SheetItem("按类型选择") { cb(true); onDismiss() }
             }
             SheetItem("全选") { onSelectAll(); onDismiss() }
             SheetItem("反选") { onInvertSelection(); onDismiss() }

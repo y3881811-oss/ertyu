@@ -342,6 +342,8 @@ fun FilePanel(
             onCompressSplit = { items -> vm.openCompressSplit(items) },
             onEditNote = { item -> vm.openNote(item) },
             onFolderTemplate = { left -> vm.openFolderTemplate(left) },
+            onSelectByType = { left -> vm.openSelectByType(left) },
+            onBatchExtractPwd = { items -> vm.openBatchExtractWithPassword(items) },
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },
@@ -360,6 +362,8 @@ fun FilePanel(
         CompressSplitDialog(vm)
         NoteDialog(vm)
         FolderTemplateDialog(vm)
+        SelectByTypeDialog(vm)
+        BatchExtractPwdDialog(vm)
         ExtractOptionsDialog(vm)
         CompressOptionsDialog(vm)
     }

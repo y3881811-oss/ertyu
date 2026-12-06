@@ -177,4 +177,23 @@ fun SettingsAdvanced(vm: MainViewModel) {
         }, enabled = pinInput.length >= 4, modifier = Modifier.fillMaxWidth()) { Text("开启应用锁") }
     }
 
+    Spacer(Modifier.height(16.dp))
+    SectionTitle("目录自动刷新")
+    val autoRefresh by com.ertyu.engine.DirWatcher.enabled.collectAsState()
+    Row(verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable {
+            val next = !autoRefresh
+            com.ertyu.engine.DirWatcher.enabled.value = next
+            if (next) com.ertyu.engine.DirWatcher.start(vm)
+            else com.ertyu.engine.DirWatcher.stop()
+        }) {
+        androidx.compose.material3.Switch(checked = autoRefresh, onCheckedChange = null)
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text("自动刷新目录", style = MaterialTheme.typography.bodyLarge)
+            Text("每 3 秒检查外部变化，保留选择状态", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+
 }

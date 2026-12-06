@@ -225,6 +225,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 自动刷新：只更新文件列表，不清空用户的选择和滚动位置 */
+    fun refreshQuiet(isLeft: Boolean) {
+        val uri = flowOf(isLeft).value.currentUri ?: return
+        viewModelScope.launch {
+            try {
+                val all = engine.list(uri)
+                val parent = engine.getParent(uri)
+                flowOf(isLeft).update { state ->
+                    state.copy(
+                        rawItems = all,
+                        items = process(all, state.sortMode, state.showHidden),
+                        canGoUp = parent != null
+                    )
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun goUp(isLeft: Boolean) {
         val current = flowOf(isLeft).value.currentUri ?: return
         val parent = engine.getParent(current) ?: return
