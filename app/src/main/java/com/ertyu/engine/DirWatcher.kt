@@ -50,5 +50,5 @@ object DirWatcher {
     }
 
     private val lastSig = HashMap<String, Long>()
-    private val initialized = HashMap<String, Boolean>
+    private val initialized = HashMap<String, Boolean>()
 }
