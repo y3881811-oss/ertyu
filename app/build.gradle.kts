@@ -22,7 +22,7 @@ val keyPass: String = signingEnv("KEY_PASSWORD", "mtfm123456")
 
 android {
     namespace = "com.ertyu"
-    compileSdk = 37
+    compileSdk = "37.1"
 
     defaultConfig {
         applicationId = "com.ertyu"
