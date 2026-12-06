@@ -21,7 +21,7 @@ private fun MainViewModel.reloadDirTree() {
         val roots = DirTreeEngine.children(File(st.rootPath), 0)
         // 展开已展开目录的子节点
         val out = ArrayList<TreeNode>(roots)
-        fun addChildren(nodes: List<TreeNode>) {
+        suspend fun addChildren(nodes: List<TreeNode>) {
             nodes.forEach { n ->
                 if (n.file.isDirectory && DirTreeHolder.state.value.expanded.contains(n.file.absolutePath)) {
                     val kids = DirTreeEngine.children(n.file, n.depth + 1)
