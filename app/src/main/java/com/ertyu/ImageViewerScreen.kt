@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -69,7 +70,7 @@ fun ImageViewerScreen(vm: MainViewModel) {
                                 path = p
                             ))
                         }
-                    }) { Icon(androidx.compose.material.icons.Icons.Default.Info, contentDescription = "图片信息") }
+                    }) { Icon(Icons.Default.Info, contentDescription = "图片信息") }
                 },
                 navigationIcon = {
                     IconButton(onClick = { vm.closeImageViewer() }) {

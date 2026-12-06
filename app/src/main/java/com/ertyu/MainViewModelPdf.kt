@@ -2,6 +2,7 @@ package com.ertyu
 
 import androidx.lifecycle.viewModelScope
 import com.ertyu.engine.PdfRendererEngine
+import com.ertyu.model.FileItem
 import com.ertyu.model.PdfHolder
 import com.ertyu.model.PdfState
 import kotlinx.coroutines.flow.update
