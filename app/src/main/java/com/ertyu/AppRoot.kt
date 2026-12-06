@@ -26,6 +26,7 @@ import com.ertyu.model.SafeModeHolder
 import com.ertyu.model.SpaceAnalyzerHolder
 import com.ertyu.model.AppLockHolder
 import com.ertyu.model.DirTreeHolder
+import com.ertyu.HistoryCleanupHolder
 import com.ertyu.model.RecentFilesHolder
 import com.ertyu.model.StorageOverviewHolder
 import com.ertyu.model.TtsHolder
@@ -157,6 +158,10 @@ fun AppRoot(vm: MainViewModel) {
 
     // ================== 页面路由 ==================
     when {
+        HistoryCleanupHolder.visible.collectAsState().value -> {
+            BackHandler { HistoryCleanupHolder.visible.value = false }
+            HistoryCleanupScreen(vm)
+        }
         RecentFilesHolder.visible.collectAsState().value -> {
             BackHandler { vm.closeRecentFiles() }
             RecentFilesScreen(vm)

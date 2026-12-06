@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Widgets
@@ -209,6 +210,10 @@ fun DrawerContent(
             DrawerItem(if (onlyStarredOn) "只看星标：开" else "只看星标：关", Icons.Default.Star) {
                 onDismiss()
                 vm.setOnlyStarred(!onlyStarredOn)
+            }
+            DrawerItem("清理历史记录", Icons.Default.DeleteSweep) {
+                onDismiss()
+                com.ertyu.HistoryCleanupHolder.visible.value = true
             }
             DrawerItem("最近打开的文件", Icons.Default.History) {
                 onDismiss()

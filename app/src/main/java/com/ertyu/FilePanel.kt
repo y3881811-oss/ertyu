@@ -344,6 +344,9 @@ fun FilePanel(
             onFolderTemplate = { left -> vm.openFolderTemplate(left) },
             onSelectByType = { left -> vm.openSelectByType(left) },
             onBatchExtractPwd = { items -> vm.openBatchExtractWithPassword(items) },
+            onMoveTo = { left, items -> vm.openMoveTo(left, items) },
+            onQuickPreview = { item -> vm.openQuickPreview(item) },
+            onImageStitch = { items -> vm.openImageStitch(items) },
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },
@@ -364,6 +367,9 @@ fun FilePanel(
         FolderTemplateDialog(vm)
         SelectByTypeDialog(vm)
         BatchExtractPwdDialog(vm)
+        MoveToDialog(vm)
+        QuickPreviewDialog(vm)
+        ImageStitchDialog(vm)
         ExtractOptionsDialog(vm)
         CompressOptionsDialog(vm)
     }

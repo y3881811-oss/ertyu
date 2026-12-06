@@ -70,6 +70,9 @@ fun SelectionActionSheet(
     onFolderTemplate: ((Boolean) -> Unit)? = null,
     onSelectByType: ((Boolean) -> Unit)? = null,
     onBatchExtractPwd: ((List<FileItem>) -> Unit)? = null,
+    onMoveTo: ((Boolean, List<FileItem>) -> Unit)? = null,
+    onQuickPreview: ((FileItem) -> Unit)? = null,
+    onImageStitch: ((List<FileItem>) -> Unit)? = null,
     onBatchInstall: ((List<FileItem>) -> Unit)? = null,
     onViewManifest: ((FileItem) -> Unit)? = null,
     onSplit: ((FileItem) -> Unit)? = null,
@@ -168,6 +171,9 @@ fun SelectionActionSheet(
             
             SheetItem("直接复制到对侧") { onCopyToOther(); onDismiss() }
             SheetItem("直接移动到对侧") { onMoveToOther(); onDismiss() }
+            onMoveTo?.let { cb ->
+                SheetItem("移动到指定目录…") { cb(true, selectedItems); onDismiss() }
+            }
             
             SheetItem("复制路径") {
                 copyText("路径", selectedItems.joinToString("\n") { it.path })
@@ -194,6 +200,11 @@ fun SelectionActionSheet(
                 onBatchChecksum?.let { cb ->
                     SheetItem("校验哈希 (SHA-256)") { cb(selectedItems); onDismiss() }
                 }
+                onImageStitch?.let { cb ->
+                    if (selectedItems.size >= 2) {
+                        SheetItem("拼接成长图") { cb(selectedItems); onDismiss() }
+                    }
+                }
                 onWatermark?.let { cb ->
                     SheetItem("添加图片水印") { cb(selectedItems); onDismiss() }
                 }
@@ -207,6 +218,9 @@ fun SelectionActionSheet(
                     SheetItem("移入隐私空间") { cb(selectedItems); onDismiss() }
                 }
                 if (isSingle && singleItem != null) {
+                    onQuickPreview?.let { cb ->
+                        SheetItem("快速预览") { cb(singleItem!!); onDismiss() }
+                    }
                     onEditNote?.let { cb ->
                         SheetItem("备注") { cb(singleItem!!); onDismiss() }
                     }

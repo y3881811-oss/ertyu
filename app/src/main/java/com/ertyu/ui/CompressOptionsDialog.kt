@@ -42,7 +42,7 @@ fun CompressOptionsDialog(vm: MainViewModel) {
         ArchiveFormat.ZIP, ArchiveFormat.TAR, ArchiveFormat.TAR_GZ,
         ArchiveFormat.TAR_BZ2, ArchiveFormat.TAR_XZ, ArchiveFormat.TAR_ZST, ArchiveFormat.SEVEN_Z
     )
-    val supportsEncryption = format == ArchiveFormat.ZIP
+    val supportsEncryption = format == ArchiveFormat.ZIP || format == ArchiveFormat.SEVEN_Z
     val passwordMismatch = supportsEncryption && password.isNotEmpty() && password != password2
     val canConfirm = fileName.isNotBlank() && !passwordMismatch
 
