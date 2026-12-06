@@ -36,7 +36,7 @@ object HexEditorEngine {
             val hex = StringBuilder()
             val ascii = StringBuilder()
             for (j in i until end) {
-                hex.append("%02X ".format(bytes[j] and 0xFF.toByte()))
+                hex.append("%02X ".format(bytes[j].toInt() and 0xFF))
                 val c = bytes[j].toInt() and 0xFF
                 ascii.append(if (c in 32..126) c.toChar() else '.')
                 if (j - i == 7) hex.append(" ")
