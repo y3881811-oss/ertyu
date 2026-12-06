@@ -61,6 +61,8 @@ fun SelectionActionSheet(
     onBatchImage: ((List<FileItem>) -> Unit)? = null,
     onEditAudioTag: ((FileItem) -> Unit)? = null,
     onRepairZip: ((FileItem) -> Unit)? = null,
+    onWatermark: ((List<FileItem>) -> Unit)? = null,
+    onBatchExtractEach: ((List<FileItem>) -> Unit)? = null,
     onBatchInstall: ((List<FileItem>) -> Unit)? = null,
     onViewManifest: ((FileItem) -> Unit)? = null,
     onSplit: ((FileItem) -> Unit)? = null,
@@ -120,6 +122,11 @@ fun SelectionActionSheet(
                 Spacer(Modifier.height(8.dp))
             } else if (hasArchive) {
                 // 👇 只要有压缩包，就显示解压
+                onBatchExtractEach?.let { cb ->
+                    if (selectedItems.size > 1) {
+                        SheetItem("分别解压到各自目录") { cb(selectedItems); onDismiss() }
+                    }
+                }
                 onExtractArchive?.let {
                     SheetItem("解压文件", isPrimary = true) { it(selectedItems); onDismiss() }
                 }
@@ -164,6 +171,9 @@ fun SelectionActionSheet(
                 }
                 onBatchChecksum?.let { cb ->
                     SheetItem("校验哈希 (SHA-256)") { cb(selectedItems); onDismiss() }
+                }
+                onWatermark?.let { cb ->
+                    SheetItem("添加图片水印") { cb(selectedItems); onDismiss() }
                 }
                 onBatchImage?.let { cb ->
                     SheetItem("批量图片处理") { cb(selectedItems); onDismiss() }

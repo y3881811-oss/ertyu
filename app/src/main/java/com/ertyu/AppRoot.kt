@@ -25,6 +25,7 @@ import com.ertyu.model.SftpHolder
 import com.ertyu.model.SafeModeHolder
 import com.ertyu.model.SpaceAnalyzerHolder
 import com.ertyu.model.AppLockHolder
+import com.ertyu.model.TtsHolder
 import com.ertyu.model.BackupHolder
 import com.ertyu.model.PdfHolder
 import com.ertyu.model.ClipboardHistoryHolder
@@ -153,6 +154,10 @@ fun AppRoot(vm: MainViewModel) {
 
     // ================== 页面路由 ==================
     when {
+        TtsHolder.state.collectAsState().value.visible -> {
+            BackHandler { vm.closeTts() }
+            TtsScreen(vm)
+        }
         AppLockHolder.state.collectAsState().value.locked -> {
             AppLockScreen(vm)
         }

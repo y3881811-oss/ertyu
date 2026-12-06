@@ -78,6 +78,17 @@
             </intent-filter>
         </service>
 
+        <receiver
+            android:name=".widget.DirWidgetProvider"
+            android:exported="false"
+            android:label="EYU 目录快捷方式">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dir_widget_info" />
+        </receiver>
     </application>
     <!-- 👆 application 节点结束 -->
 

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
@@ -205,6 +206,10 @@ fun DrawerContent(
             DrawerItem(if (onlyStarredOn) "只看星标：开" else "只看星标：关", Icons.Default.Star) {
                 onDismiss()
                 vm.setOnlyStarred(!onlyStarredOn)
+            }
+            DrawerItem("设置桌面小组件目录", Icons.Default.Widgets) {
+                onDismiss()
+                vm.addDirWidget()
             }
             DrawerItem("剪贴板历史", Icons.Default.ContentCopy) {
                 onDismiss()

@@ -182,8 +182,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun process(raw: List<FileItem>, sort: SortMode, showHidden: Boolean): List<FileItem> {
         val filtered = if (showHidden) raw else raw.filter { !it.name.startsWith(".") }
         val cmp: Comparator<FileItem> = when (sort) {
-            SortMode.NAME_ASC -> compareBy<FileItem> { !it.isDirectory }.thenBy { it.name.lowercase() }
-            SortMode.NAME_DESC -> compareBy<FileItem> { !it.isDirectory }.thenByDescending { it.name.lowercase() }
+            SortMode.NAME_ASC -> Comparator { a, b ->
+                val d = a.isDirectory.compareTo(b.isDirectory)
+                if (d != 0) return@Comparator -d // 目录优先
+                if (com.ertyu.engine.NaturalSortPrefs.enabled.value)
+                    com.ertyu.engine.NaturalSortPrefs.compare(a.name, b.name)
+                else a.name.lowercase().compareTo(b.name.lowercase())
+            }
+            SortMode.NAME_DESC -> Comparator { a, b ->
+                val d = a.isDirectory.compareTo(b.isDirectory)
+                if (d != 0) return@Comparator -d
+                if (com.ertyu.engine.NaturalSortPrefs.enabled.value)
+                    com.ertyu.engine.NaturalSortPrefs.compare(b.name, a.name)
+                else b.name.lowercase().compareTo(a.name.lowercase())
+            }
             // 目录用已算出的真实大小排序（没算出来的排最后）
             SortMode.SIZE_ASC -> compareBy<FileItem> { !it.isDirectory }
                 .thenBy { if (it.isDirectory) sizeOfDir(it) else it.size }

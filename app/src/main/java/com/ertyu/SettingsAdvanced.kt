@@ -134,6 +134,23 @@ fun SettingsAdvanced(vm: MainViewModel) {
     }
 
     Spacer(Modifier.height(16.dp))
+    SectionTitle("排序")
+    val naturalSort by com.ertyu.engine.NaturalSortPrefs.enabled.collectAsState()
+    Row(verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable {
+            com.ertyu.engine.NaturalSortPrefs.set(context, !naturalSort)
+            vm.refresh(true); vm.refresh(false)
+        }) {
+        androidx.compose.material3.Switch(checked = naturalSort, onCheckedChange = null)
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text("文件名自然排序", style = MaterialTheme.typography.bodyLarge)
+            Text("file2 排在 file10 前面", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+
+    Spacer(Modifier.height(16.dp))
     SectionTitle("应用锁")
     var pinInput by remember { mutableStateOf("") }
     val lockOn = com.ertyu.engine.AppLockEngine.isEnabled(context)

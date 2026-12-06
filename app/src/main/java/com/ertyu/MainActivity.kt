@@ -69,6 +69,14 @@ class MainActivity : ComponentActivity() {
 
     /** 桌面快捷方式：带目录路径进来就直接打开 */
     private fun handleOpenDirIntent(intent: Intent?) {
+        // 小组件点击：打开指定目录
+        intent?.getStringExtra("widget_dir")?.takeIf { it.isNotBlank() }?.let { path ->
+            window.decorView.postDelayed({
+                runCatching {
+                    vm.openDirectory(true, android.net.Uri.fromFile(java.io.File(path)))
+                }
+            }, 400L)
+        }
         val dir = intent?.getStringExtra(com.ertyu.engine.ShortcutHelper.EXTRA_OPEN_DIR) ?: return
         if (dir.isBlank()) return
         window.decorView.postDelayed({

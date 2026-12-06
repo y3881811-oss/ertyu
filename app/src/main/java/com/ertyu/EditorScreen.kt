@@ -26,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -136,6 +137,9 @@ fun EditorScreen(vm: MainViewModel) {
                         onClick = { vm.redoEditor { text -> fieldValue = androidx.compose.ui.text.input.TextFieldValue(text) } },
                         enabled = undoRedo.canRedo
                     ) { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "重做") }
+                    IconButton(onClick = { vm.openTts(state.content) }) {
+                        Icon(Icons.Default.VolumeUp, contentDescription = "朗读")
+                    }
                     IconButton(onClick = { vm.openFind() }) {
                         Icon(Icons.Default.Search, contentDescription = "查找")
                     }
