@@ -132,4 +132,31 @@ fun SettingsAdvanced(vm: MainViewModel) {
         }
     }
 
+    Spacer(Modifier.height(16.dp))
+    SectionTitle("应用锁")
+    var pinInput by remember { mutableStateOf("") }
+    val lockOn = com.ertyu.engine.AppLockEngine.isEnabled(context)
+    if (lockOn) {
+        Text("已开启应用锁", style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(6.dp))
+        Button(onClick = {
+            com.ertyu.engine.AppLockEngine.disable(context)
+            vm.showToast("应用锁已关闭")
+        }, modifier = Modifier.fillMaxWidth()) { Text("关闭应用锁") }
+    } else {
+        OutlinedTextField(value = pinInput,
+            onValueChange = { if (it.length <= 8) pinInput = it.filter { c -> c.isDigit() } },
+            label = { Text("设置 4-8 位 PIN") }, singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(6.dp))
+        Button(onClick = {
+            if (com.ertyu.engine.AppLockEngine.setPin(context, pinInput)) {
+                pinInput = ""
+                vm.showToast("应用锁已开启")
+            } else vm.showToast("PIN 至少 4 位")
+        }, enabled = pinInput.length >= 4, modifier = Modifier.fillMaxWidth()) { Text("开启应用锁") }
+    }
+
 }

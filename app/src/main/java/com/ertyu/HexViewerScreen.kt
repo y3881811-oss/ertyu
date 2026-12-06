@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +64,16 @@ fun HexViewerScreen(vm: MainViewModel) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                },
+                actions = {
+                    IconButton(onClick = {
+                        currentHexFile()?.let { f ->
+                            vm.openHexEditor(com.ertyu.model.FileItem(
+                                name = f.name, uriString = f.absolutePath,
+                                uri = android.net.Uri.fromFile(f), isDirectory = false, path = f.absolutePath
+                            ))
+                        } ?: vm.showToast("文件还没加载完")
+                    }) { Icon(androidx.compose.material.icons.Icons.Default.Edit, contentDescription = "编辑") }
                 },
                 navigationIcon = {
                     IconButton(onClick = { vm.closeHexViewer() }) {

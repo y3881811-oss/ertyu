@@ -23,6 +23,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -75,6 +77,31 @@ fun EditorScreen(vm: MainViewModel) {
     LaunchedEffect(state.content) {
         if (fieldValue.text != state.content) {
             fieldValue = fieldValue.copy(text = state.content)
+        }
+    }
+
+    // 多标签栏：>1 个文件时显示
+    val tabs by com.ertyu.model.EditorTabsHolder.tabs.collectAsState()
+    val activeTab by com.ertyu.model.EditorTabsHolder.activeIndex.collectAsState()
+    if (tabs.size > 1) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 4.dp)
+        ) {
+            tabs.forEachIndexed { i, tab ->
+                androidx.compose.material3.FilterChip(
+                    selected = i == activeTab,
+                    onClick = { vm.switchEditorTab(i) },
+                    label = { Text(tab.fileName, maxLines = 1) },
+                    trailingIcon = {
+                        IconButton(onClick = { vm.closeEditorTab(i) }, modifier = Modifier.size(18.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "关闭标签", modifier = Modifier.size(14.dp))
+                        }
+                    },
+                    modifier = Modifier.padding(end = 4.dp)
+                )
+            }
         }
     }
 

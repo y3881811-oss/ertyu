@@ -24,6 +24,7 @@ import com.ertyu.model.LogStateHolder
 import com.ertyu.model.SftpHolder
 import com.ertyu.model.SafeModeHolder
 import com.ertyu.model.SpaceAnalyzerHolder
+import com.ertyu.model.AppLockHolder
 import com.ertyu.model.BackupHolder
 import com.ertyu.model.PdfHolder
 import com.ertyu.model.ClipboardHistoryHolder
@@ -152,6 +153,9 @@ fun AppRoot(vm: MainViewModel) {
 
     // ================== 页面路由 ==================
     when {
+        AppLockHolder.state.collectAsState().value.locked -> {
+            AppLockScreen(vm)
+        }
         // --- 优先级最高的全屏工具类 ---
         editor.isOpen -> {
             BackHandler { vm.closeEditor() }

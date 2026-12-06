@@ -334,6 +334,7 @@ fun FilePanel(
             onToggleStar = { items -> vm.toggleStar(items) },
             onBatchImage = { items -> vm.openBatchImage(items) },
             onEditAudioTag = { item -> vm.openAudioTag(item) },
+            onRepairZip = { item -> vm.repairZip(item) },
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },

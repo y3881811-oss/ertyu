@@ -60,6 +60,7 @@ fun SelectionActionSheet(
     onToggleStar: ((List<FileItem>) -> Unit)? = null,
     onBatchImage: ((List<FileItem>) -> Unit)? = null,
     onEditAudioTag: ((FileItem) -> Unit)? = null,
+    onRepairZip: ((FileItem) -> Unit)? = null,
     onBatchInstall: ((List<FileItem>) -> Unit)? = null,
     onViewManifest: ((FileItem) -> Unit)? = null,
     onSplit: ((FileItem) -> Unit)? = null,
@@ -174,6 +175,11 @@ fun SelectionActionSheet(
                     SheetItem("移入隐私空间") { cb(selectedItems); onDismiss() }
                 }
                 if (isSingle && singleItem != null) {
+                    onRepairZip?.let { cb ->
+                        if (singleItem!!.name.endsWith(".zip", true)) {
+                            SheetItem("修复这个 ZIP") { cb(singleItem!!); onDismiss() }
+                        }
+                    }
                     onEditAudioTag?.let { cb ->
                         SheetItem("编辑音频标签") { cb(singleItem); onDismiss() }
                     }

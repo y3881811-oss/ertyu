@@ -105,6 +105,12 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
             // 到期备份任务在启动时跑一次
             LaunchedEffect(Unit) { runCatching { vm.runDueBackups() } }
+            // 应用锁：启动时校验
+            LaunchedEffect(Unit) {
+                if (com.ertyu.engine.AppLockEngine.isEnabled(this@MainActivity)) {
+                    com.ertyu.model.AppLockHolder.state.value = com.ertyu.model.AppLockState(locked = true)
+                }
+            }
             fun handleShortcut(event: androidx.compose.ui.input.key.KeyEvent): Boolean {
                 if (event.type != KeyEventType.KeyDown) return false
                 if (event.isCtrlPressed) {
@@ -211,4 +217,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    override fun onStop() {
+        super.onStop()
+        if (com.ertyu.engine.AppLockEngine.isEnabled(this)) {
+            com.ertyu.model.AppLockHolder.state.value = com.ertyu.model.AppLockState(locked = true)
+        }
+    }
+
 }

@@ -18,6 +18,9 @@ import java.io.RandomAccessFile
 
 private val hexLoadChunk = 64 * 1024
 private var hexFile: File? = null
+
+/** 当前 Hex 查看器打开的文件（供编辑入口用） */
+fun currentHexFile(): java.io.File? = hexFile
 private var hexLoadedBytes = 0
 
 fun MainViewModel.openFile(item: FileItem) {
@@ -32,6 +35,7 @@ fun MainViewModel.openFile(item: FileItem) {
 }
 
 fun MainViewModel.openInEditor(item: FileItem) {
+    syncEditorTab()   // 把当前编辑中的文件留作一个标签
     _editor.update {
         it.copy(isOpen = true, uri = item.uri, fileName = item.name, content = "", originalContent = "", isLoading = true, error = null)
     }
@@ -41,6 +45,7 @@ fun MainViewModel.openInEditor(item: FileItem) {
             if (text == null) s.copy(isLoading = false, error = "无法读取文件")
             else s.copy(content = text, originalContent = text, isLoading = false)
         }
+        syncEditorTab()   // 注册新打开的标签
     }
 }
 
@@ -60,7 +65,10 @@ fun MainViewModel.saveEditor() {
     }
 }
 
-fun MainViewModel.closeEditor() { _editor.value = EditorState() }
+fun MainViewModel.closeEditor() { _editor.value = EditorState() 
+    com.ertyu.model.EditorTabsHolder.tabs.value = emptyList()
+    com.ertyu.model.EditorTabsHolder.activeIndex.value = 0
+}
 fun MainViewModel.closeImageViewer() { _imageViewer.value = ImageViewerState() }
 
 fun MainViewModel.openHexViewer(item: FileItem) {

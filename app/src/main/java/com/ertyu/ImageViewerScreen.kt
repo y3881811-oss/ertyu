@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Transform
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -60,6 +61,36 @@ fun ImageViewerScreen(vm: MainViewModel) {
             TopAppBar(
                 title = { Text(state.fileName, maxLines = 1) },
                 actions = {
+                    var showTransformMenu by remember { mutableStateOf(false) }
+                    IconButton(onClick = { showTransformMenu = true }) {
+                        Icon(Icons.Default.Transform, contentDescription = "旋转/翻转")
+                    }
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = showTransformMenu,
+                        onDismissRequest = { showTransformMenu = false }
+                    ) {
+                        state.uri?.path?.let { p ->
+                            val item = com.ertyu.model.FileItem(
+                                name = state.fileName, uriString = p,
+                                uri = android.net.Uri.fromFile(java.io.File(p)),
+                                isDirectory = false, path = p
+                            )
+                            listOf(
+                                "向右旋转 90°" to com.ertyu.engine.ImageTransformEngine.Op.ROTATE_90,
+                                "向左旋转 90°" to com.ertyu.engine.ImageTransformEngine.Op.ROTATE_270,
+                                "水平翻转" to com.ertyu.engine.ImageTransformEngine.Op.FLIP_H,
+                                "垂直翻转" to com.ertyu.engine.ImageTransformEngine.Op.FLIP_V
+                            ).forEach { (label, op) ->
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { androidx.compose.material3.Text(label) },
+                                    onClick = {
+                                        showTransformMenu = false
+                                        vm.transformImage(item, op)
+                                    }
+                                )
+                            }
+                        }
+                    }
                     IconButton(onClick = {
                         state.uri?.path?.let { p ->
                             vm.openExif(com.ertyu.model.FileItem(
