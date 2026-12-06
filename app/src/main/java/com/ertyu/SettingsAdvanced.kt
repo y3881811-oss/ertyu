@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -113,4 +114,22 @@ fun SettingsAdvanced(vm: MainViewModel) {
             )
         }
     }
+    Spacer(Modifier.height(16.dp))
+    SectionTitle("编辑器自动保存")
+    val autoSaveSec by com.ertyu.engine.EditorAutoSavePrefs.delaySeconds.collectAsState()
+    Text("停止输入后多少秒自动保存（0 = 关闭）",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(6.dp))
+    Row {
+        listOf(0, 1, 3, 5, 10, 30).forEach { sec ->
+            FilterChip(
+                selected = autoSaveSec == sec,
+                onClick = { com.ertyu.engine.EditorAutoSavePrefs.set(context, sec) },
+                label = { Text(if (sec == 0) "关闭" else "${sec}秒") },
+                modifier = Modifier.padding(end = 6.dp)
+            )
+        }
+    }
+
 }

@@ -29,6 +29,7 @@ class MyApplication : Application() {
         com.ertyu.engine.FileTagStore.init(this)
         com.ertyu.engine.BackupStore.init(this)
         com.ertyu.engine.ClipboardHistory.init(this)
+        com.ertyu.engine.EditorAutoSavePrefs.init(this)
         // 搜索历史
         SearchHistoryStore.init(this)
         

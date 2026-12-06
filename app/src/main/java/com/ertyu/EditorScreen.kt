@@ -64,10 +64,11 @@ fun EditorScreen(vm: MainViewModel) {
     LaunchedEffect(state.uri?.toString()) {
         vm.resetUndoRedo(state.content)
     }
-    // 自动保存：停止输入 3 秒且有改动时保存
-    LaunchedEffect(state.content, state.isDirty) {
-        if (state.isDirty && !state.isLoading) {
-            delay(3000)
+    // 自动保存：停止输入 N 秒且有改动时保存（N 由设置决定，0 = 关闭）
+    val autoSaveDelay by com.ertyu.engine.EditorAutoSavePrefs.delaySeconds.collectAsState()
+    LaunchedEffect(state.content, state.isDirty, autoSaveDelay) {
+        if (autoSaveDelay > 0 && state.isDirty && !state.isLoading) {
+            delay(autoSaveDelay * 1000L)
             if (state.isDirty) vm.saveEditor()
         }
     }
