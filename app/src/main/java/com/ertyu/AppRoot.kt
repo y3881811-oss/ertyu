@@ -25,6 +25,8 @@ import com.ertyu.model.SftpHolder
 import com.ertyu.model.SafeModeHolder
 import com.ertyu.model.SpaceAnalyzerHolder
 import com.ertyu.model.AppLockHolder
+import com.ertyu.model.DirTreeHolder
+import com.ertyu.model.RecentFilesHolder
 import com.ertyu.model.StorageOverviewHolder
 import com.ertyu.model.TtsHolder
 import com.ertyu.model.BackupHolder
@@ -155,6 +157,14 @@ fun AppRoot(vm: MainViewModel) {
 
     // ================== 页面路由 ==================
     when {
+        RecentFilesHolder.visible.collectAsState().value -> {
+            BackHandler { vm.closeRecentFiles() }
+            RecentFilesScreen(vm)
+        }
+        DirTreeHolder.state.collectAsState().value.visible -> {
+            BackHandler { vm.closeDirTree() }
+            DirTreeScreen(vm)
+        }
         StorageOverviewHolder.state.collectAsState().value.visible -> {
             BackHandler { vm.closeStorageOverview() }
             StorageOverviewScreen(vm)

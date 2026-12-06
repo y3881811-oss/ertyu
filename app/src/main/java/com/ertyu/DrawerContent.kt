@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.GridView
@@ -207,6 +209,16 @@ fun DrawerContent(
             DrawerItem(if (onlyStarredOn) "只看星标：开" else "只看星标：关", Icons.Default.Star) {
                 onDismiss()
                 vm.setOnlyStarred(!onlyStarredOn)
+            }
+            DrawerItem("最近打开的文件", Icons.Default.History) {
+                onDismiss()
+                vm.openRecentFiles()
+            }
+            DrawerItem("目录树视图", Icons.Default.AccountTree) {
+                onDismiss()
+                vm.leftPanel.value.currentUri?.path?.let { p ->
+                    vm.openDirTree(java.io.File(p))
+                } ?: vm.showToast("当前目录不可用")
             }
             DrawerItem("存储用量总览", Icons.Default.Storage) {
                 onDismiss()

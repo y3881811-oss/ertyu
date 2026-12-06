@@ -340,6 +340,8 @@ fun FilePanel(
             onShowProperties = { item -> vm.openFileProperties(item) },
             onCreateLink = { item -> vm.openLinkDialog(item) },
             onCompressSplit = { items -> vm.openCompressSplit(items) },
+            onEditNote = { item -> vm.openNote(item) },
+            onFolderTemplate = { left -> vm.openFolderTemplate(left) },
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },
@@ -356,6 +358,8 @@ fun FilePanel(
         FilePropsDialog(vm)
         LinkDialog(vm)
         CompressSplitDialog(vm)
+        NoteDialog(vm)
+        FolderTemplateDialog(vm)
         ExtractOptionsDialog(vm)
         CompressOptionsDialog(vm)
     }

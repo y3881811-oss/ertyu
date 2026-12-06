@@ -66,6 +66,8 @@ fun SelectionActionSheet(
     onShowProperties: ((FileItem) -> Unit)? = null,
     onCreateLink: ((FileItem) -> Unit)? = null,
     onCompressSplit: ((List<FileItem>) -> Unit)? = null,
+    onEditNote: ((FileItem) -> Unit)? = null,
+    onFolderTemplate: ((Boolean) -> Unit)? = null,
     onBatchInstall: ((List<FileItem>) -> Unit)? = null,
     onViewManifest: ((FileItem) -> Unit)? = null,
     onSplit: ((FileItem) -> Unit)? = null,
@@ -141,6 +143,9 @@ fun SelectionActionSheet(
             }
 
             // ================== 2. 通用操作 ==================
+            onFolderTemplate?.let { cb ->
+                SheetItem("按模板新建文件夹") { cb(true); onDismiss() }
+            }
             SheetItem("全选") { onSelectAll(); onDismiss() }
             SheetItem("反选") { onInvertSelection(); onDismiss() }
             
@@ -192,6 +197,9 @@ fun SelectionActionSheet(
                     SheetItem("移入隐私空间") { cb(selectedItems); onDismiss() }
                 }
                 if (isSingle && singleItem != null) {
+                    onEditNote?.let { cb ->
+                        SheetItem("备注") { cb(singleItem!!); onDismiss() }
+                    }
                     onCreateLink?.let { cb ->
                         SheetItem("创建硬链接 / 软链接") { cb(singleItem!!); onDismiss() }
                     }
