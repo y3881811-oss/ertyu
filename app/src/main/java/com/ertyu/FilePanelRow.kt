@@ -178,7 +178,14 @@ fun FileRow(
         }
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = item.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = com.ertyu.engine.ColorLabelStore.colorOf(
+                    com.ertyu.engine.ColorLabelStore.get(item.path)
+                ) ?: MaterialTheme.colorScheme.onSurface,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
             if (subtitle.isNotEmpty()) {
                 Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -212,6 +219,12 @@ fun FileGridItem(
             FileThumbnail(item = item)
         }
         Spacer(Modifier.height(6.dp))
-        Text(text = item.name, style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+        Text(
+            text = item.name, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+            color = com.ertyu.engine.ColorLabelStore.colorOf(
+                com.ertyu.engine.ColorLabelStore.get(item.path)
+            ) ?: MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis
+        )
     }
 }

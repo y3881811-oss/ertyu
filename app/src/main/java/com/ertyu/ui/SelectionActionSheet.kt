@@ -63,6 +63,9 @@ fun SelectionActionSheet(
     onOpenWith: ((FileItem) -> Unit)? = null,
     onShare: ((List<FileItem>) -> Unit)? = null,
     onTestArchive: ((FileItem) -> Unit)? = null,
+    onTogglePinned: ((FileItem) -> Unit)? = null,
+    onEditTime: ((FileItem) -> Unit)? = null,
+    onColorLabel: ((List<FileItem>) -> Unit)? = null,
     onRepairZip: ((FileItem) -> Unit)? = null,
     onWatermark: ((List<FileItem>) -> Unit)? = null,
     onBatchExtractEach: ((List<FileItem>) -> Unit)? = null,
@@ -203,6 +206,9 @@ fun SelectionActionSheet(
                 onShare?.let { cb ->
                     SheetItem("分享文件 (${selectedItems.size})") { cb(selectedItems); onDismiss() }
                 }
+                onColorLabel?.let { cb ->
+                    SheetItem("设置颜色标签") { cb(selectedItems); onDismiss() }
+                }
                 onBatchChecksum?.let { cb ->
                     SheetItem("校验哈希 (SHA-256)") { cb(selectedItems); onDismiss() }
                 }
@@ -246,6 +252,12 @@ fun SelectionActionSheet(
                     }
                     onTestArchive?.let { cb ->
                         SheetItem("校验压缩包完整性") { cb(singleItem); onDismiss() }
+                    }
+                    onTogglePinned?.let { cb ->
+                        SheetItem("置顶 / 取消置顶") { cb(singleItem); onDismiss() }
+                    }
+                    onEditTime?.let { cb ->
+                        SheetItem("修改时间戳") { cb(singleItem); onDismiss() }
                     }
                     onEditAudioTag?.let { cb ->
                         SheetItem("编辑音频标签") { cb(singleItem); onDismiss() }

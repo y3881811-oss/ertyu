@@ -85,10 +85,17 @@ fun FilePanel(
     val hiddenExtEnabled by HiddenExtHolder.enabled.collectAsState()
     val onlyStarred by com.ertyu.engine.FileTagStore.onlyStarred.collectAsState()
     val starredSet by com.ertyu.engine.FileTagStore.starred.collectAsState()
-    val shownItems = remember(state.items, hiddenExts, hiddenExtEnabled, onlyStarred, starredSet) {
+    val pinnedSet by com.ertyu.engine.PinnedFolderStore.pinned.collectAsState()
+    val shownItems = remember(state.items, hiddenExts, hiddenExtEnabled, onlyStarred, starredSet, pinnedSet) {
         state.items.filter { item ->
             (!onlyStarred || starredSet.contains(item.path)) &&
                 (item.isDirectory || !HiddenExtHolder.isHidden(item.name))
+        }.let { list ->
+            // 置顶文件夹：只对当前目录的直接子项生效
+            val parent = state.currentUri?.path?.trimEnd('/') ?: ""
+            val pinned = list.filter { pinnedSet.contains(parent + "/" + it.name) }
+            val rest = list.filterNot { pinnedSet.contains(parent + "/" + it.name) }
+            pinned + rest
         }
     }
     val hiddenCount = state.items.size - shownItems.size
@@ -337,6 +344,9 @@ fun FilePanel(
             onOpenWith = { item -> vm.showOpenWith(item) },
             onShare = { items -> vm.shareFiles(items) },
             onTestArchive = { item -> vm.testArchive(item) },
+            onTogglePinned = { item -> vm.togglePinned(item) },
+            onEditTime = { item -> vm.openTimeStampEditor(item) },
+            onColorLabel = { items -> com.ertyu.model.ColorPickerHolder.items.value = items; vm.showToast("请在弹窗里选颜色") },
             onRepairZip = { item -> vm.repairZip(item) },
             onWatermark = { items -> vm.openWatermark(items) },
             onBatchExtractEach = { items -> vm.batchExtractEach(items) },
@@ -365,6 +375,8 @@ fun FilePanel(
         TestResultDialog(vm)
         UrlDownloadDialog(vm)
         OpenWithDialog(vm)
+        TimeEditDialog(vm)
+        ColorLabelDialog(vm)
         WatermarkDialog(vm)
         FilePropsDialog(vm)
         LinkDialog(vm)
