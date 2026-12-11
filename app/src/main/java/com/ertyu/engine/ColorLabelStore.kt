@@ -1,7 +1,7 @@
 package com.ertyu.engine
 
 import android.content.Context
-import android.graphics.Color
+import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** 文件颜色标签：按路径存颜色名 */
@@ -10,12 +10,12 @@ object ColorLabelStore {
     private const val KEY = "labels"
 
     val COLORS = listOf(
-        "红" to Color.parseColor("#E53935"),
-        "橙" to Color.parseColor("#FB8C00"),
-        "黄" to Color.parseColor("#FDD835"),
-        "绿" to Color.parseColor("#43A047"),
-        "蓝" to Color.parseColor("#1E88E5"),
-        "紫" to Color.parseColor("#8E24AA")
+        "红" to Color(0xFFE53935),
+        "橙" to Color(0xFFFB8C00),
+        "黄" to Color(0xFFFDD835),
+        "绿" to Color(0xFF43A047),
+        "蓝" to Color(0xFF1E88E5),
+        "紫" to Color(0xFF8E24AA)
     )
 
     val labels = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -40,7 +40,7 @@ object ColorLabelStore {
         }
     }
 
-    fun colorOf(name: String?): Int? = COLORS.firstOrNull { it.first == name }?.second
+    fun colorOf(name: String?): Color? = COLORS.firstOrNull { it.first == name }?.second
 
     fun get(path: String) = labels.value[path]
 

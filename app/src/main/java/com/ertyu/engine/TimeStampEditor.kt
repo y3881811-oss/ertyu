@@ -17,10 +17,6 @@ object TimeStampEditor {
             runCatching {
                 if (modified <= 0) throw IllegalArgumentException("时间无效")
                 java.nio.file.Files.setLastModifiedTime(file.toPath(), java.nio.file.attribute.FileTime.fromMillis(modified))
-                try {
-                    java.nio.file.Files.setLastAccessTime(file.toPath(), java.nio.file.attribute.FileTime.fromMillis(accessed))
-                } catch (_: Exception) {
-                }
                 Unit
             }
         }
