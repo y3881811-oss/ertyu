@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -42,14 +40,21 @@ fun EncodingSaveDialog(vm: MainViewModel) {
                     label = { Text("保存文件名（相对左面板目录）") }, singleLine = true
                 )
                 Spacer(Modifier.height(8.dp))
-                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                androidx.compose.foundation.layout.Box {
                     OutlinedTextField(
                         value = encoding, onValueChange = {}, readOnly = true,
                         label = { Text("目标编码") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                        modifier = Modifier.menuAnchor()
+                        trailingIcon = {
+                            androidx.compose.material3.IconButton(onClick = { expanded = true }) {
+                                androidx.compose.material3.Icon(
+                                    androidx.compose.material.icons.Icons.Default.ArrowDropDown,
+                                    contentDescription = "选择编码"
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         ENCODINGS.forEach { e ->
                             DropdownMenuItem(
                                 text = { Text(e) },
