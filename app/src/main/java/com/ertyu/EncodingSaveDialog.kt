@@ -1,9 +1,12 @@
 package com.ertyu
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -15,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ertyu.model.EncodingSaveHolder
 
@@ -37,35 +39,26 @@ fun EncodingSaveDialog(vm: MainViewModel) {
             Column {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it },
-                    label = { Text("保存文件名（相对左面板目录）") }, singleLine = true
+                    label = { Text("保存文件名（相对左面板目录）") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
-                androidx.compose.foundation.layout.Box {
-                    OutlinedTextField(
-                        value = encoding, onValueChange = {}, readOnly = true,
-                        label = { Text("目标编码") },
-                        trailingIcon = {
-                            androidx.compose.material3.IconButton(onClick = { expanded = true }) {
-                                androidx.compose.material3.Icon(
-                                    androidx.compose.material.icons.Icons.Default.ArrowDropDown,
-                                    contentDescription = "选择编码"
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        ENCODINGS.forEach { e ->
-                            DropdownMenuItem(
-                                text = { Text(e) },
-                                onClick = { encoding = e; expanded = false }
-                            )
-                        }
+                OutlinedTextField(
+                    value = encoding, onValueChange = {}, readOnly = true,
+                    label = { Text("目标编码（点击选择）") },
+                    modifier = Modifier.fillMaxWidth().clickable { expanded = true }
+                )
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    ENCODINGS.forEach { e ->
+                        DropdownMenuItem(
+                            text = { Text(e) },
+                            onClick = { encoding = e; expanded = false }
+                        )
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "读取时会自动识别原编码，另存时按所选编码写入新文件，不改原文件。",
+                    "读取时自动识别原编码，另存时按所选编码写入新文件，不改原文件。",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
