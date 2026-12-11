@@ -121,10 +121,30 @@ fun FilePanel(
         }
     }
 
-    LaunchedEffect(listState, currentUriStr) {
+    val syncScroll by com.ertyu.model.SyncScrollState.enabled.collectAsState()
+    LaunchedEffect(listState, currentUriStr, syncScroll, shownItems.size) {
         snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
             .collect { (idx, offset) ->
                 if (currentUriStr.isNotEmpty()) FilePanelScrollStore.save(isLeft, currentUriStr, idx, offset)
+                if (syncScroll && com.ertyu.model.SyncScrollBus.driverIsLeft == isLeft) {
+                    val max = (shownItems.size - 1).coerceAtLeast(0)
+                    com.ertyu.model.SyncScrollBus.ratio = if (max > 0) idx.toFloat() / max else 0f
+                }
+            }
+    }
+    // 跟随另一侧滚动
+    LaunchedEffect(syncScroll, shownItems.size) {
+        if (!syncScroll) return@LaunchedEffect
+        snapshotFlow { com.ertyu.model.SyncScrollBus.driverIsLeft to com.ertyu.model.SyncScrollBus.ratio }
+            .collect { (driver, ratio) ->
+                if (driver != isLeft && shownItems.isNotEmpty()) {
+                    val target = (ratio * (shownItems.size - 1)).toInt().coerceIn(0, shownItems.size - 1)
+                    if (listState.firstVisibleItemIndex != target && target >= 0) {
+                        com.ertyu.model.SyncScrollBus.driverIsLeft = isLeft
+                        listState.scrollToItem(target)
+                        com.ertyu.model.SyncScrollBus.driverIsLeft = driver
+                    }
+                }
             }
     }
 

@@ -155,6 +155,7 @@ fun AppRoot(vm: MainViewModel) {
     UpdateDownloadDialog(vm)
     SplitDialog(vm)
     CrashPromptDialog(vm)
+    EncodingSaveDialog(vm)
 
     // ================== 页面路由 ==================
     when {

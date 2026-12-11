@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.DeleteForever
@@ -83,6 +84,7 @@ fun DrawerContent(
     val context = androidx.compose.ui.platform.LocalContext.current
     val groupOn by com.ertyu.engine.GroupPrefs.enabled.collectAsState()
     val onlyStarredOn by com.ertyu.engine.FileTagStore.onlyStarred.collectAsState()
+    val syncScrollOn by com.ertyu.model.SyncScrollState.enabled.collectAsState()
     val volumes = remember { StorageScanner.scanAll() }
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -237,6 +239,10 @@ fun DrawerContent(
             DrawerItem("剪贴板历史", Icons.Default.ContentCopy) {
                 onDismiss()
                 vm.openClipboardHistory()
+            }
+            DrawerItem(if (syncScrollOn) "同步滚动：开" else "同步滚动：关", Icons.Default.SwapHoriz) {
+                onDismiss()
+                vm.toggleSyncScroll()
             }
             DrawerItem("链接下载", Icons.Default.Download) {
                 onDismiss()

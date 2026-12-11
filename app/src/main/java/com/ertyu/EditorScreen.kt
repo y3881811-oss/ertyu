@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -139,6 +140,9 @@ fun EditorScreen(vm: MainViewModel) {
                     ) { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "重做") }
                     IconButton(onClick = { vm.openTts(state.content) }) {
                         Icon(Icons.Default.VolumeUp, contentDescription = "朗读")
+                    }
+                    IconButton(onClick = { vm.openEncodingSave() }) {
+                        Icon(Icons.Default.Translate, contentDescription = "编码转换另存")
                     }
                     IconButton(onClick = { vm.openFind() }) {
                         Icon(Icons.Default.Search, contentDescription = "查找")
