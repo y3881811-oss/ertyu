@@ -64,8 +64,21 @@ fun MainViewModel.startSearch() {
     searchJob = viewModelScope.launch {
         try {
             val root = File(state.rootPath)
+            val pattern = if (state.regex) {
+                try {
+                    java.util.regex.Pattern.compile(
+                        state.query,
+                        java.util.regex.Pattern.CASE_INSENSITIVE
+                    )
+                } catch (e: java.util.regex.PatternSyntaxException) {
+                    _searchState.update {
+                        it.copy(isSearching = false, error = "正则表达式无效：${e.description}")
+                    }
+                    return@launch
+                }
+            } else null
             val (results, truncated) = SearchEngine.search(
-                root, state.query, state.filter
+                root, state.query, state.filter, pattern
             ) { dirs, files, list ->
                 _searchState.update {
                     it.copy(
@@ -191,4 +204,9 @@ fun MainViewModel.openRecent(item: RecentItem) {
 fun MainViewModel.clearRecents() {
     BookmarkStore.clearRecents(getApplication())
     _bookmarkPanelState.update { it.copy(recents = emptyList()) }
+}
+
+fun MainViewModel.setSearchRegex(on: Boolean) {
+    _searchState.update { it.copy(regex = on) }
+    if (_searchState.value.query.isNotBlank() && !_searchState.value.isSearching) startSearch()
 }

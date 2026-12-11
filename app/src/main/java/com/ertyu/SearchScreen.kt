@@ -92,6 +92,11 @@ fun SearchScreen(vm: MainViewModel) {
                 truncated = state.truncated,
                 elapsedMs = state.elapsedMs
             )
+            Row(verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
+                Text("正则", style = MaterialTheme.typography.labelSmall)
+                Switch(checked = state.regex, onCheckedChange = { vm.setSearchRegex(it) })
+            }
             SearchFilterBar(vm, state.filter)
             HorizontalDivider()
 

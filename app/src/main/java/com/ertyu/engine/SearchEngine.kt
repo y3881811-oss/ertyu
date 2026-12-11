@@ -33,6 +33,7 @@ object SearchEngine {
         root: File,
         query: String,
         filter: SearchFilter = SearchFilter(),
+        regex: java.util.regex.Pattern? = null,
         onProgress: (dirs: Int, files: Int, results: List<FileItem>) -> Unit
     ): Pair<List<FileItem>, Boolean> =
         withContext(Dispatchers.IO.limitedParallelism(CONCURRENCY)) {
@@ -61,7 +62,9 @@ object SearchEngine {
                 val subDirs = ArrayList<File>(children.size)
                 for (child in children) {
                     val name = child.name
-                    if (name.contains(query, ignoreCase = true) && filter.matches(child)) {
+                    val matched = if (regex != null) regex.matcher(name).find()
+                        else name.contains(query, ignoreCase = true)
+                    if (matched && filter.matches(child)) {
                         mutex.withLock {
                             if (results.size < MAX_RESULTS) {
                                 results.add(toFileItem(child))

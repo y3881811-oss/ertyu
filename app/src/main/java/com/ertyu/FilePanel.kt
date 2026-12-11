@@ -334,6 +334,9 @@ fun FilePanel(
             onToggleStar = { items -> vm.toggleStar(items) },
             onBatchImage = { items -> vm.openBatchImage(items) },
             onEditAudioTag = { item -> vm.openAudioTag(item) },
+            onOpenWith = { item -> vm.showOpenWith(item) },
+            onShare = { items -> vm.shareFiles(items) },
+            onTestArchive = { item -> vm.testArchive(item) },
             onRepairZip = { item -> vm.repairZip(item) },
             onWatermark = { items -> vm.openWatermark(items) },
             onBatchExtractEach = { items -> vm.batchExtractEach(items) },
@@ -359,6 +362,9 @@ fun FilePanel(
         PermissionDialog(vm)
         BatchImageDialog(vm)
         AudioTagDialog(vm)
+        TestResultDialog(vm)
+        UrlDownloadDialog(vm)
+        OpenWithDialog(vm)
         WatermarkDialog(vm)
         FilePropsDialog(vm)
         LinkDialog(vm)

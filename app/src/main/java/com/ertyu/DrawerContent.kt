@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -236,6 +237,10 @@ fun DrawerContent(
             DrawerItem("剪贴板历史", Icons.Default.ContentCopy) {
                 onDismiss()
                 vm.openClipboardHistory()
+            }
+            DrawerItem("链接下载", Icons.Default.Download) {
+                onDismiss()
+                vm.openUrlDownload()
             }
             DrawerItem("备份与同步", Icons.Default.Backup) {
                 onDismiss()

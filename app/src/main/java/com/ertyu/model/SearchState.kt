@@ -12,5 +12,6 @@ data class SearchState(
     val error: String? = null,
     val truncated: Boolean = false,   // 结果超出上限
     val filter: SearchFilter = SearchFilter(),
+    val regex: Boolean = false,
     val elapsedMs: Long = 0L
 )

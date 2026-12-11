@@ -60,6 +60,9 @@ fun SelectionActionSheet(
     onToggleStar: ((List<FileItem>) -> Unit)? = null,
     onBatchImage: ((List<FileItem>) -> Unit)? = null,
     onEditAudioTag: ((FileItem) -> Unit)? = null,
+    onOpenWith: ((FileItem) -> Unit)? = null,
+    onShare: ((List<FileItem>) -> Unit)? = null,
+    onTestArchive: ((FileItem) -> Unit)? = null,
     onRepairZip: ((FileItem) -> Unit)? = null,
     onWatermark: ((List<FileItem>) -> Unit)? = null,
     onBatchExtractEach: ((List<FileItem>) -> Unit)? = null,
@@ -197,6 +200,9 @@ fun SelectionActionSheet(
                     SheetItem("批量重命名") { onBatchRename(); onDismiss() }
                     SheetItem("打包压缩") { onCompress(selectedItems); onDismiss() }
                 }
+                onShare?.let { cb ->
+                    SheetItem("分享文件 (${selectedItems.size})") { cb(selectedItems); onDismiss() }
+                }
                 onBatchChecksum?.let { cb ->
                     SheetItem("校验哈希 (SHA-256)") { cb(selectedItems); onDismiss() }
                 }
@@ -234,6 +240,12 @@ fun SelectionActionSheet(
                         if (singleItem!!.name.endsWith(".zip", true)) {
                             SheetItem("修复这个 ZIP") { cb(singleItem!!); onDismiss() }
                         }
+                    }
+                    onOpenWith?.let { cb ->
+                        SheetItem("用其他应用打开") { cb(singleItem); onDismiss() }
+                    }
+                    onTestArchive?.let { cb ->
+                        SheetItem("校验压缩包完整性") { cb(singleItem); onDismiss() }
                     }
                     onEditAudioTag?.let { cb ->
                         SheetItem("编辑音频标签") { cb(singleItem); onDismiss() }
