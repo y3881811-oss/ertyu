@@ -1,4 +1,4 @@
-@file:Suppress("UnusedReturnValue")
+@file:Suppress("UNUSED_VALUE","DEPRECATION")
 package com.ertyu.engine
 
 import kotlinx.coroutines.Dispatchers
