@@ -32,8 +32,8 @@ class SftpSession(
     internal val mutex = Mutex()
 
     fun close() {
-        runCatching { channel.disconnect() }
-        runCatching { session.disconnect() }
+        try { channel.disconnect() } catch (_: Throwable) {}
+        try { session.disconnect() } catch (_: Throwable) {}
     }
 }
 

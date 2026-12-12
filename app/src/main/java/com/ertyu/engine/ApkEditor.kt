@@ -73,7 +73,7 @@ object ApkEditor {
             }
             count
         }.onFailure {
-            runCatching { File(apk.parentFile, ".${apk.name}.edit_tmp").delete() }
+            try { File(apk.parentFile, ".${apk.name}.edit_tmp").delete() } catch (_: Throwable) {}
         }
     }
 }
