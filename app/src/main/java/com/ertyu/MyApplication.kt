@@ -30,6 +30,7 @@ class MyApplication : Application() {
         com.ertyu.engine.BackupStore.init(this)
         com.ertyu.engine.PinnedFolderStore.init(this)
         com.ertyu.engine.ColorLabelStore.init(this)
+        com.ertyu.engine.RenameHistoryStore.init(this)
         com.ertyu.engine.ClipboardHistory.init(this)
         com.ertyu.engine.EditorAutoSavePrefs.init(this)
         com.ertyu.engine.NaturalSortPrefs.init(this)

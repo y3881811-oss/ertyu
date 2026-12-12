@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Backup
@@ -249,6 +251,21 @@ fun DrawerContent(
             DrawerItem("链接下载", Icons.Default.Download) {
                 onDismiss()
                 vm.openUrlDownload()
+            }
+            DrawerItem("空文件/空目录清理", Icons.Default.CleaningServices) {
+                onDismiss()
+                vm.openEmptyClean()
+                com.ertyu.model.CleanupToolsHolder.tool.value = "empty"
+            }
+            DrawerItem("重命名历史", Icons.Default.History) {
+                onDismiss()
+                vm.openRenameHistory()
+                com.ertyu.model.CleanupToolsHolder.tool.value = "rename"
+            }
+            DrawerItem("最大文件夹 Top 20", Icons.Default.Leaderboard) {
+                onDismiss()
+                vm.openTopFolders()
+                com.ertyu.model.CleanupToolsHolder.tool.value = "top"
             }
             DrawerItem("校验清单", Icons.Default.Verified) {
                 onDismiss()

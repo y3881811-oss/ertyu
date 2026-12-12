@@ -33,6 +33,7 @@ import com.ertyu.model.TtsHolder
 import com.ertyu.model.BackupHolder
 import com.ertyu.model.PdfHolder
 import com.ertyu.model.ClipboardHistoryHolder
+import com.ertyu.model.CleanupToolsHolder
 import com.ertyu.model.ExtrasToolsHolder
 import com.ertyu.model.TreemapHolder
 import com.ertyu.model.VaultHolder
@@ -97,6 +98,7 @@ fun AppRoot(vm: MainViewModel) {
     val treemapState by TreemapHolder.state.collectAsState()
     val backupState by BackupHolder.state.collectAsState()
     val extrasTool by ExtrasToolsHolder.tool.collectAsState()
+    val cleanupTool by CleanupToolsHolder.tool.collectAsState()
     val clipHistoryVisible by ClipboardHistoryHolder.visible.collectAsState()
     val pdfState by PdfHolder.state.collectAsState()
     val dirCompareState by DirCompareHolder.state.collectAsState()
@@ -322,6 +324,10 @@ fun AppRoot(vm: MainViewModel) {
         clipHistoryVisible -> {
             BackHandler { vm.closeClipboardHistory() }
             ClipboardHistoryScreen(vm)
+        }
+        cleanupTool.isNotBlank() -> {
+            BackHandler { CleanupToolsHolder.tool.value = "" }
+            CleanupToolsScreen(vm)
         }
         extrasTool.isNotBlank() -> {
             BackHandler { ExtrasToolsHolder.tool.value = "" }

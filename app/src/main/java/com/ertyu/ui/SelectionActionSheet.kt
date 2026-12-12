@@ -66,6 +66,7 @@ fun SelectionActionSheet(
     onTogglePinned: ((FileItem) -> Unit)? = null,
     onEditTime: ((FileItem) -> Unit)? = null,
     onColorLabel: ((List<FileItem>) -> Unit)? = null,
+    onQuickCrypto: ((FileItem) -> Unit)? = null,
     onRepairZip: ((FileItem) -> Unit)? = null,
     onWatermark: ((List<FileItem>) -> Unit)? = null,
     onBatchExtractEach: ((List<FileItem>) -> Unit)? = null,
@@ -258,6 +259,11 @@ fun SelectionActionSheet(
                     }
                     onEditTime?.let { cb ->
                         SheetItem("修改时间戳") { cb(singleItem); onDismiss() }
+                    }
+                    onQuickCrypto?.let { cb ->
+                        SheetItem(
+                            if (singleItem.name.endsWith(".enc")) "解密文件" else "加密为 .enc"
+                        ) { cb(singleItem); onDismiss() }
                     }
                     onEditAudioTag?.let { cb ->
                         SheetItem("编辑音频标签") { cb(singleItem); onDismiss() }

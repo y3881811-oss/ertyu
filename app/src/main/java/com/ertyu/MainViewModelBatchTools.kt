@@ -79,6 +79,7 @@ fun MainViewModel.executeBatchRename() {
     viewModelScope.launch {
         var success = 0
         var failed = 0
+        val records = ArrayList<com.ertyu.engine.RenameRecord>()
         withContext(Dispatchers.IO) {
             state.targets.forEachIndexed { idx, item ->
                 val newName = state.previews.getOrNull(idx)?.newName
@@ -90,9 +91,17 @@ fun MainViewModel.executeBatchRename() {
                     failed++
                     return@forEachIndexed
                 }
-                if (src.renameTo(dst)) success++ else failed++
+                if (src.renameTo(dst)) {
+                    success++
+                    records.add(
+                        com.ertyu.engine.RenameRecord(
+                            src.absolutePath, dst.absolutePath, System.currentTimeMillis()
+                        )
+                    )
+                } else failed++
             }
         }
+        if (records.isNotEmpty()) com.ertyu.engine.RenameHistoryStore.add(records)
         BatchToolsState.batchRenameState.value = BatchRenameState()
         _toast.value = "重命名完成：成功 $success，失败 $failed"
         clearSelection(isLeft)

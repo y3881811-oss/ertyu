@@ -366,6 +366,7 @@ fun FilePanel(
             onTestArchive = { item -> vm.testArchive(item) },
             onTogglePinned = { item -> vm.togglePinned(item) },
             onEditTime = { item -> vm.openTimeStampEditor(item) },
+            onQuickCrypto = { item -> vm.openCrypto(isLeft, item) },
             onColorLabel = { items -> com.ertyu.model.ColorPickerHolder.items.value = items; vm.showToast("请在弹窗里选颜色") },
             onRepairZip = { item -> vm.repairZip(item) },
             onWatermark = { items -> vm.openWatermark(items) },
