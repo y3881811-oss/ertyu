@@ -5,11 +5,13 @@ import com.ertyu.engine.DeepDiff
 import com.ertyu.engine.ExtStat
 import kotlinx.coroutines.flow.MutableStateFlow
 
+object ExtrasToolsHolder { val tool = MutableStateFlow("") }
+
 data class ManifestVerifyState(
     val visible: Boolean = false,
     val text: String = "",
-    val entries: List<ChecksumManifest.ManifestEntry> = emptyList(),
-    val results: List<Pair<ChecksumManifest.ManifestEntry, String>> = emptyList(),
+    val entries: List<com.ertyu.engine.ChecksumManifest.ManifestEntry> = emptyList(),
+    val results: List<Pair<com.ertyu.engine.ChecksumManifest.ManifestEntry, String>> = emptyList(),
     val busy: Boolean = false,
     val message: String = ""
 )

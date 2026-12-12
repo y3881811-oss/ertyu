@@ -21,14 +21,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ertyu.engine.ItemSizeEngine
 import com.ertyu.model.DeepCompareHolder
+import com.ertyu.model.ExtrasToolsHolder
 import com.ertyu.model.ExtStatsHolder
 import com.ertyu.model.ManifestVerifyHolder
-import kotlinx.coroutines.flow.MutableStateFlow
-
-object ExtrasToolsHolder {
-    val tool = MutableStateFlow("")
-}
-
 @Composable
 fun ExtrasToolsScreen(vm: MainViewModel) {
     val tool by ExtrasToolsHolder.tool.collectAsState()
@@ -40,6 +35,7 @@ fun ExtrasToolsScreen(vm: MainViewModel) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun ToolScaffold(title: String, onBack: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
     Scaffold(
         topBar = {
@@ -79,10 +75,10 @@ private fun ManifestVerifyPanel(vm: MainViewModel) {
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (state.busy) "校验中…" else "校验左面板目录（${state.entries.size} 条）") }
             LazyColumn(Modifier.weight(1f)) {
-                items(state.results) { (entry, problem) ->
+                items(state.results) { pair ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Text(entry.path, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(problem, color = MaterialTheme.colorScheme.error)
+                        Text(pair.first.path, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(pair.second, color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
