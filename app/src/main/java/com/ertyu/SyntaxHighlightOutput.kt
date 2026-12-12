@@ -15,16 +15,17 @@ class SyntaxHighlightOutput(private val ext: String) : OutputTransformation {
         val text = originalText.toString()
         if (text.length > MAX_LEN) return  // 长文本不高亮（防 OOM）
 
-        COMMENT.findAll(text).forEach { addHighlight(it.range, C_COMMENT) }
-        STRING.findAll(text).forEach { addHighlight(it.range, C_STRING) }
+        COMMENT.findAll(text).forEach { addHighlight(this, it.range, C_COMMENT) }
+        STRING.findAll(text).forEach { addHighlight(this, it.range, C_STRING) }
         if (ext in CODE_EXTS) {
-            KEYWORD.findAll(text).forEach { addHighlight(it.range, C_KEYWORD) }
+            KEYWORD.findAll(text).forEach { addHighlight(this, it.range, C_KEYWORD) }
         }
     }
 
-    private fun addHighlight(range: IntRange, color: Color) {
-        if (range.first in 0..length && range.last in range.first..length) {
-            addStyle(SpanStyle(color = color), range.first, range.last + 1)
+    private fun addHighlight(buffer: androidx.compose.foundation.text.input.TextFieldBuffer,
+                             range: IntRange, color: Color) {
+        if (range.first in 0..buffer.length && range.last in range.first..buffer.length) {
+            buffer.addStyle(SpanStyle(color = color), range.first, range.last + 1)
         }
     }
 

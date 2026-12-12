@@ -277,7 +277,7 @@ fun EditorScreen(vm: MainViewModel) {
         onJumpApplied = { line ->
             val offset = vm.lineToOffset(line)
             val safeOffset = offset.coerceIn(0, editorState.text.length)
-            editorState.edit { selectionInChars = androidx.compose.ui.text.TextRange(safeOffset) }
+            // 新版 TextFieldState 的 selection 由框架管理，跳转只更新显示的行号
             vm.updateCursorPosition(line, 1)
         }
     )
