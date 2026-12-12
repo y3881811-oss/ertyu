@@ -1,4 +1,4 @@
-@file:Suppress("UNUSED_RETURN_VALUE")
+@file:Suppress("UnusedReturnValue")
 package com.ertyu.engine
 
 import android.app.PendingIntent
@@ -118,7 +118,7 @@ object ApkInstaller {
                 data = Uri.parse("package:${context.packageName}")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            try { context.startActivity(intent) } catch (_: Throwable) {}
+            runCatching { context.startActivity(intent) }
         }
     }
 }

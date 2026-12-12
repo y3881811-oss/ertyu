@@ -1,4 +1,4 @@
-@file:Suppress("UNUSED_RETURN_VALUE","DEPRECATION")
+@file:Suppress("UnusedReturnValue")
 package com.ertyu.engine
 
 import kotlinx.coroutines.Dispatchers
@@ -17,10 +17,10 @@ object DexDecompiler {
         apkFile: File,
         dexName: String
     ): Result<List<String>> = withContext(Dispatchers.IO) {
-        try {
+        runCatching {
             val dex = loadDex(apkFile, dexName)
             dex.classes.map { it.type }.sorted()
-        } catch (_: Throwable) {}
+        }
     }
 
     suspend fun decompileClass(
@@ -29,7 +29,7 @@ object DexDecompiler {
         classType: String,
         cacheDir: File
     ): Result<String> = withContext(Dispatchers.IO) {
-        try {
+        runCatching {
             val cacheTag = apkFile.nameWithoutExtension + "_" +
                     apkFile.length() + "_" +
                     dexName.replace('.', '_')
@@ -54,7 +54,7 @@ object DexDecompiler {
             } else {
                 throw IllegalStateException("未找到类：$classType")
             }
-        } catch (_: Throwable) {}
+        }
     }
 
     private fun loadDex(apkFile: File, dexName: String): DexFile {
@@ -73,7 +73,7 @@ object DexDecompiler {
         dexName: String,
         outDir: File
     ): Result<Int> = withContext(Dispatchers.IO) {
-        try {
+        runCatching {
             if (!outDir.exists() && !outDir.mkdirs()) {
                 throw IllegalStateException("无法创建输出目录")
             }
@@ -83,10 +83,10 @@ object DexDecompiler {
             val count = outDir.walkTopDown().count { it.isFile && it.extension == "smali" }
             if (count == 0) throw IllegalStateException("没有生成 smali 文件")
             count
-        } catch (_: Throwable) {}
+        }
     }
 
     fun clearCache(cacheDir: File) {
-        try { File(cacheDir, "smali").deleteRecursively() } catch (_: Throwable) {}
+        runCatching { File(cacheDir, "smali").deleteRecursively() }
     }
 }

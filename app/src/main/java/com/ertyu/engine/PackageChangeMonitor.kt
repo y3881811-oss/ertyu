@@ -1,4 +1,4 @@
-@file:Suppress("UNUSED_RETURN_VALUE")
+@file:Suppress("UnusedReturnValue")
 package com.ertyu.engine
 
 import android.content.BroadcastReceiver
@@ -57,7 +57,7 @@ object PackageChangeMonitor {
 
     fun stop(context: Context) {
         val r = receiver ?: return
-        try { context.unregisterReceiver(r) } catch (_: Throwable) {}
+        runCatching { context.unregisterReceiver(r) }
         receiver = null
         registered = false
     }

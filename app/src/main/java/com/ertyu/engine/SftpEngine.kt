@@ -1,4 +1,4 @@
-@file:Suppress("UNUSED_RETURN_VALUE","DEPRECATION")
+@file:Suppress("UnusedReturnValue")
 package com.ertyu.engine
 
 import com.jcraft.jsch.ChannelSftp
@@ -32,8 +32,8 @@ class SftpSession(
     internal val mutex = Mutex()
 
     fun close() {
-        try { channel.disconnect() } catch (_: Throwable) {}
-        try { session.disconnect() } catch (_: Throwable) {}
+        runCatching { channel.disconnect() }
+        runCatching { session.disconnect() }
     }
 }
 
@@ -50,7 +50,7 @@ object SftpEngine {
         keyPassphrase: String? = null
     ): Result<SftpSession> =
         withContext(Dispatchers.IO) {
-            try {
+            runCatching {
                 val jsch = JSch()
                 val keyPath = privateKeyPath?.trim().orEmpty()
                 val useKey = keyPath.isNotEmpty()
@@ -76,11 +76,11 @@ object SftpEngine {
                 val channel = session.openChannel("sftp") as ChannelSftp
                 channel.connect(TIMEOUT_MS)
                 SftpSession(host, port, user, session, channel)
-            } catch (_: Throwable) {}
+            }
         }
 
     suspend fun list(s: SftpSession, path: String): Result<List<RemoteEntry>> = withContext(Dispatchers.IO) {
-        try {
+        runCatching {
             s.mutex.withLock {
                 val items = s.channel.ls(path)
                 val list = ArrayList<RemoteEntry>(items.size)
@@ -102,7 +102,7 @@ object SftpEngine {
                 list.sortWith(compareBy({ !it.isDir }, { it.name.lowercase() }))
                 list
             }
-        } catch (_: Throwable) {}
+        }
     }
 
     suspend fun download(
@@ -111,7 +111,7 @@ object SftpEngine {
         localFile: File,
         onProgress: (Long) -> Unit = {}
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
+        runCatching {
             s.mutex.withLock {
                 localFile.parentFile?.mkdirs()
                 s.channel.get(remotePath).use { input ->
@@ -130,7 +130,7 @@ object SftpEngine {
                     }
                 }
             }
-        } catch (_: Throwable) {}
+        }
     }
 
     suspend fun upload(
@@ -139,25 +139,25 @@ object SftpEngine {
         remotePath: String,
         onProgress: (Long) -> Unit = {}
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
+        runCatching {
             s.mutex.withLock {
                 BufferedInputStream(localFile.inputStream()).use { bin ->
                     s.channel.put(bin, remotePath, ChannelSftp.OVERWRITE)
                 }
                 onProgress(localFile.length())
             }
-        } catch (_: Throwable) {}
+        }
     }
 
     suspend fun mkdir(s: SftpSession, path: String): Result<Unit> = withContext(Dispatchers.IO) {
-        try { s.mutex.withLock { s.channel.mkdir(path) } } catch (_: Throwable) {}
+        runCatching { s.mutex.withLock { s.channel.mkdir(path) } }
     }
 
     suspend fun delete(s: SftpSession, path: String, isDir: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
+        runCatching {
             s.mutex.withLock {
                 if (isDir) s.channel.rmdir(path) else s.channel.rm(path)
             }
-        } catch (_: Throwable) {}
+        }
     }
 }

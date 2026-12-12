@@ -1,4 +1,4 @@
-@file:Suppress("UNUSED_RETURN_VALUE")
+@file:Suppress("UnusedReturnValue")
 package com.ertyu.engine
 
 import android.content.Context
@@ -40,9 +40,9 @@ object ApkSignatureInspector {
                     ?: signingInfo.signingCertificateHistory
                 if (sigs != null) {
                     for (sig in sigs) {
-                        try {
+                        runCatching {
                             signers.add(parseCertificate(sig.toByteArray()))
-                        } catch (_: Throwable) {}
+                        }
                     }
                 }
             }
@@ -51,9 +51,9 @@ object ApkSignatureInspector {
             val sigs = packageInfo.signatures
             if (sigs != null) {
                 for (sig in sigs) {
-                    try {
+                    runCatching {
                         signers.add(parseCertificate(sig.toByteArray()))
-                    } catch (_: Throwable) {}
+                    }
                 }
             }
         }
