@@ -102,12 +102,11 @@ fun AboutScreen(vm: MainViewModel) {
                     downloadProxies.forEach { (proxy, name) ->
                         val finalUrl = if (proxy.isEmpty()) updateState.downloadUrl else "$proxy${updateState.downloadUrl}"
                         ListItem(
-                            headlineContent = { Text(name) },
                             modifier = Modifier.clickable {
                                 vm.startDownload(finalUrl)
                                 showDownloadOptions = false
                             }
-                        )
+                        ) { Text(name) }
                         HorizontalDivider()
                     }
                 }

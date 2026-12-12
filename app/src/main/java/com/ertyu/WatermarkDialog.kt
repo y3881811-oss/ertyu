@@ -48,9 +48,19 @@ fun WatermarkDialog(vm: MainViewModel) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Text("字号 ${size.toInt()}", style = MaterialTheme.typography.labelMedium)
-                    Slider(value = size, onValueChange = { size = it }, valueRange = 12f..72f)
+                    Slider(
+                        state = androidx.compose.material3.rememberSliderState(
+                            initialValue = size, valueRange = 12f..72f
+                        ),
+                        onValueChange = { size = it }
+                    )
                     Text("透明度 ${alpha.toInt()}", style = MaterialTheme.typography.labelMedium)
-                    Slider(value = alpha, onValueChange = { alpha = it }, valueRange = 20f..255f)
+                    Slider(
+                        state = androidx.compose.material3.rememberSliderState(
+                            initialValue = alpha, valueRange = 20f..255f
+                        ),
+                        onValueChange = { alpha = it }
+                    )
                     Text("输出到左面板当前目录，不覆盖原图。",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)

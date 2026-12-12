@@ -156,7 +156,6 @@ fun WebDavClientScreen(vm: MainViewModel) {
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(state.entries, key = { it.path }) { e ->
                         ListItem(
-                            headlineContent = { Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
                                 Text(if (e.isDir) "文件夹" else ItemSizeEngine.format(e.size))
                             },
@@ -167,7 +166,9 @@ fun WebDavClientScreen(vm: MainViewModel) {
                                 )
                             },
                             modifier = Modifier.clickable { vm.webDavOpenEntry(e) }
-                        )
+                        ) {
+                            Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         HorizontalDivider()
                     }
                 }

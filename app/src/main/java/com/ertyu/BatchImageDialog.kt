@@ -60,9 +60,10 @@ fun BatchImageDialog(vm: MainViewModel) {
                     Spacer(Modifier.height(8.dp))
                     Text("质量 ${quality.toInt()}", style = MaterialTheme.typography.labelMedium)
                     Slider(
-                        value = quality,
-                        onValueChange = { quality = it },
-                        valueRange = 40f..100f
+                        state = androidx.compose.material3.rememberSliderState(
+                            initialValue = quality, valueRange = 40f..100f
+                        ),
+                        onValueChange = { quality = it }
                     )
                     Text(
                         "输出到左面板当前目录，同名会自动加序号；PNG 不受质量影响。",
