@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.AccountTree
@@ -88,6 +89,7 @@ fun DrawerContent(
     val settings by vm.settingsState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val groupOn by com.ertyu.engine.GroupPrefs.enabled.collectAsState()
+    val dateGroupOn by com.ertyu.engine.DateGroupPrefs.enabled.collectAsState()
     val onlyStarredOn by com.ertyu.engine.FileTagStore.onlyStarred.collectAsState()
     val syncScrollOn by com.ertyu.model.SyncScrollState.enabled.collectAsState()
     val volumes = remember { StorageScanner.scanAll() }
@@ -192,6 +194,15 @@ fun DrawerContent(
             DrawerItem("任务中心", Icons.Default.CheckCircle) {
                 onDismiss()
                 vm.openTaskCenter()
+            }
+            DrawerItem(
+                if (dateGroupOn) "按日期分组：开" else "按日期分组：关",
+                Icons.Default.CalendarMonth
+            ) {
+                onDismiss()
+                val next = !dateGroupOn
+                com.ertyu.engine.DateGroupPrefs.setEnabled(context, next)
+                vm.showToast(if (next) "已按日期分组显示" else "已关闭日期分组")
             }
             DrawerItem(
                 if (groupOn) "按类型分组：开" else "按类型分组：关",

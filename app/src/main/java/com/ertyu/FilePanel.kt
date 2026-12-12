@@ -81,6 +81,7 @@ fun FilePanel(
 
     // 👇 隐藏指定扩展名
     val groupEnabled by com.ertyu.engine.GroupPrefs.enabled.collectAsState()
+    val dateGroup by com.ertyu.engine.DateGroupPrefs.enabled.collectAsState()
     val hiddenExts by HiddenExtHolder.exts.collectAsState()
     val hiddenExtEnabled by HiddenExtHolder.enabled.collectAsState()
     val onlyStarred by com.ertyu.engine.FileTagStore.onlyStarred.collectAsState()
@@ -269,6 +270,28 @@ fun FilePanel(
                             )
                         }
                     }
+                }
+                dateGroup -> {
+                    DateGroupedFileList(
+                        state = state,
+                        items = shownItems,
+                        folderSizeOf = { item ->
+                            if (folderSizeEnabled && item.isDirectory) {
+                                folderSizes[item.path]?.let { ItemSizeEngine.format(it) }
+                            } else null
+                        },
+                        onClick = { handleItemClick(isLeft, it, state, vm) },
+                        onLongClick = { item ->
+                            if (!state.isSelectionMode) {
+                                vm.enterSelection(isLeft, item.uriString)
+                            } else if (item.uriString in state.selectedUris) {
+                                showSelectionSheet = true
+                            } else {
+                                vm.toggleSelection(isLeft, item.uriString)
+                            }
+                        },
+                        onMoreClick = { vm.openActionDialog(isLeft, it) }
+                    )
                 }
                 groupEnabled -> {
                     GroupedFileList(
