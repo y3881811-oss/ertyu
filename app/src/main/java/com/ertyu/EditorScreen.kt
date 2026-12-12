@@ -64,9 +64,8 @@ fun EditorScreen(vm: MainViewModel) {
     val undoRedo by com.ertyu.model.UndoRedoHolder.state.collectAsState()
     var showDiscardDialog by remember { mutableStateOf(false) }
     var jumpLineText by remember { mutableStateOf("") }
-    var fieldValue by remember {
-        mutableStateOf(TextFieldValue(state.content))
-    }
+    val editorState = androidx.compose.foundation.text.input.rememberTextFieldState(state.content)
+    var lastEditorText by remember { mutableStateOf(state.content) }
 
     LaunchedEffect(state.uri?.toString()) {
         vm.resetUndoRedo(state.content)
@@ -80,8 +79,26 @@ fun EditorScreen(vm: MainViewModel) {
         }
     }
     LaunchedEffect(state.content) {
-        if (fieldValue.text != state.content) {
-            fieldValue = fieldValue.copy(text = state.content)
+        if (state.content != lastEditorText) {
+            lastEditorText = state.content
+            editorState.edit { replace(0, length, state.content) }
+        }
+    }
+    // 输入 -> VM（含撤销记录与光标位置）
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { editorState.text.toString() }.collect { text ->
+            if (text != lastEditorText) {
+                lastEditorText = text
+                vm.updateEditorContent(text)
+                vm.recordEditorEdit(text)
+            }
+        }
+    }
+    // 光标位置
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { editorState.selection.start }.collect { offset ->
+            val safe = offset.coerceIn(0, editorState.text.length)
+            vm.updateCursorPosition(lineOfText(editorState.text.toString(), safe), columnOfText(editorState.text.toString(), safe))
         }
     }
 
@@ -133,11 +150,11 @@ fun EditorScreen(vm: MainViewModel) {
                 },
                 actions = {
                     IconButton(
-                        onClick = { vm.undoEditor { text -> fieldValue = androidx.compose.ui.text.input.TextFieldValue(text) } },
+                        onClick = { vm.undoEditor { text -> editorState.edit { replace(0, length, text) } } },
                         enabled = undoRedo.canUndo
                     ) { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "撤销") }
                     IconButton(
-                        onClick = { vm.redoEditor { text -> fieldValue = androidx.compose.ui.text.input.TextFieldValue(text) } },
+                        onClick = { vm.redoEditor { text -> editorState.edit { replace(0, length, text) } } },
                         enabled = undoRedo.canRedo
                     ) { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "重做") }
                     IconButton(onClick = { vm.openTts(state.content) }) {
@@ -199,18 +216,10 @@ fun EditorScreen(vm: MainViewModel) {
                                 .verticalScroll(scroll)
                                 .padding(12.dp)
                         ) {
-                            BasicTextField(
-                                value = fieldValue,
-                                onValueChange = { tv ->
-                                    fieldValue = tv
-                                    vm.updateEditorContent(tv.text)
-                                    vm.recordEditorEdit(tv.text)
-                                    val offset = tv.selection.start
-                                        .coerceIn(0, tv.text.length)
-                                    vm.updateCursorPosition(
-                                        lineOfText(tv.text, offset),
-                                        columnOfText(tv.text, offset)
-                                    )
+                            androidx.compose.foundation.text.BasicTextField(
+                                state = editorState,
+                                outputTransformation = remember(state.fileName) {
+                                    SyntaxHighlightOutput(state.fileName.substringAfterLast('.', "").lowercase())
                                 },
                                 textStyle = TextStyle(
                                     fontFamily = FontFamily.Monospace,
@@ -219,9 +228,6 @@ fun EditorScreen(vm: MainViewModel) {
                                 ),
                                 cursorBrush = SolidColor(
                                     MaterialTheme.colorScheme.primary
-                                ),
-                                visualTransformation = SyntaxHighlightTransformation(
-                                    state.fileName.substringAfterLast('.', "").lowercase()
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -270,13 +276,8 @@ fun EditorScreen(vm: MainViewModel) {
         onJumpLineTextChange = { jumpLineText = it },
         onJumpApplied = { line ->
             val offset = vm.lineToOffset(line)
-            val newText = state.content
-            fieldValue = TextFieldValue(
-                text = newText,
-                selection = androidx.compose.ui.text.TextRange(
-                    offset.coerceIn(0, newText.length)
-                )
-            )
+            val safeOffset = offset.coerceIn(0, editorState.text.length)
+            editorState.edit { select(safeOffset, safeOffset) }
             vm.updateCursorPosition(line, 1)
         }
     )
