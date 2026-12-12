@@ -153,6 +153,7 @@ private fun ClassPanel(state: com.ertyu.model.DexAnalysisState, vm: MainViewMode
                 Text("接口：${d.interfaces.joinToString()}", style = MaterialTheme.typography.labelSmall)
                 TextButton(onClick = { vm.runDexHierarchy(d.type) }) { Text("查看继承关系") }
                 TextButton(onClick = { vm.openSmaliClass(d.type) }) { Text("反编译 smali") }
+                TextButton(onClick = { vm.openSmaliFromAnalysis(d.type) }) { Text("编辑 smali（分析页）") }
                 Spacer(Modifier.height(6.dp))
                 Text("字段（${d.fields.size}）", style = MaterialTheme.typography.titleSmall)
             }

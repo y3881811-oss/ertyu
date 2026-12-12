@@ -212,6 +212,14 @@ private fun SmaliClassScreen(vm: MainViewModel) {
                             onDismissRequest = { dexMenu = false }
                         ) {
                             androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("编辑 smali 并写回 APK") },
+                                onClick = {
+                                    dexMenu = false
+                                    val s = ApkToolsState.dexViewerState.value
+                                    vm.openSmaliEditor(s.selectedClass.orEmpty(), s.smaliContent)
+                                }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
                                 text = { Text("复制 smali 到剪贴板") },
                                 onClick = { dexMenu = false; vm.copySmaliToClipboard() }
                             )

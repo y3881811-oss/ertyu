@@ -165,6 +165,7 @@ fun AppRoot(vm: MainViewModel) {
     BatchTimeDialog(vm)
     CaseConvertDialog(vm)
     TargetPickerDialog(vm)
+    SmaliEditDialog(vm)
 
     // ================== 页面路由 ==================
     when {
