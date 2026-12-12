@@ -66,6 +66,25 @@ object DexDecompiler {
         return entry.dexFile
     }
 
+    /** 反编译整个 dex 到目标目录，返回生成的 .smali 文件数 */
+    suspend fun decompileAll(
+        apkFile: File,
+        dexName: String,
+        outDir: File
+    ): Result<Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!outDir.exists() && !outDir.mkdirs()) {
+                throw IllegalStateException("无法创建输出目录")
+            }
+            val dex = loadDex(apkFile, dexName)
+            val options = BaksmaliOptions()
+            Baksmali.disassembleDexFile(dex, outDir, 4, options)
+            val count = outDir.walkTopDown().count { it.isFile && it.extension == "smali" }
+            if (count == 0) throw IllegalStateException("没有生成 smali 文件")
+            count
+        }
+    }
+
     fun clearCache(cacheDir: File) {
         runCatching { File(cacheDir, "smali").deleteRecursively() }
     }

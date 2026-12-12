@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +55,7 @@ fun ApkBrowserScreen(vm: MainViewModel) {
     val state by vm.apkBrowserState.collectAsState()
     var entryActionTarget by remember { mutableStateOf<ApkEntry?>(null) }
     var currentDir by remember { mutableStateOf("") }
+    var showMenu by remember { mutableStateOf(false) }
 
     val displayEntries = remember(state.entries, state.filterQuery, currentDir) {
         if (state.filterQuery.isNotBlank()) {
@@ -90,6 +92,31 @@ fun ApkBrowserScreen(vm: MainViewModel) {
                 navigationIcon = {
                     IconButton(onClick = { vm.closeApkBrowser() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                },
+                actions = {
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "APK 工具")
+                        }
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("导出本 APK 全部 smali") },
+                                onClick = {
+                                    showMenu = false
+                                    val dex = state.entries.firstOrNull { it.name == "classes.dex" }
+                                    if (dex != null) vm.exportAllSmaliFor(state.apkPath, dex.path)
+                                    else vm.showToast("这个 APK 里没有 classes.dex")
+                                }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("清空 DEX 反编译缓存") },
+                                onClick = { showMenu = false; vm.clearDexCache() }
+                            )
+                        }
                     }
                 }
             )

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -146,6 +147,7 @@ fun DexViewerScreen(vm: MainViewModel) {
 @Composable
 private fun SmaliClassScreen(vm: MainViewModel) {
     val state by ApkToolsState.dexViewerState.collectAsState()
+    var dexMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -163,6 +165,33 @@ private fun SmaliClassScreen(vm: MainViewModel) {
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "返回"
                         )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { vm.openDexSearch() }) {
+                        Icon(Icons.Default.Search, contentDescription = "在 smali 中搜索")
+                    }
+                    Box {
+                        IconButton(onClick = { dexMenu = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "smali 工具")
+                        }
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = dexMenu,
+                            onDismissRequest = { dexMenu = false }
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("复制 smali 到剪贴板") },
+                                onClick = { dexMenu = false; vm.copySmaliToClipboard() }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("导出这个 .smali 文件") },
+                                onClick = { dexMenu = false; vm.exportSmaliClass() }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("导出全部 smali") },
+                                onClick = { dexMenu = false; vm.exportAllSmali() }
+                            )
+                        }
                     }
                 }
             )
@@ -196,6 +225,7 @@ private fun SmaliClassScreen(vm: MainViewModel) {
                             .verticalScroll(scroll)
                             .padding(12.dp)
                     ) {
+                        DexSearchBar(vm)
                         BasicTextField(
                             value = state.smaliContent,
                             onValueChange = {},
@@ -223,5 +253,31 @@ private fun SmaliClassScreen(vm: MainViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DexSearchBar(vm: MainViewModel) {
+    val search by com.ertyu.model.DexSearchHolder.state.collectAsState()
+    if (!search.visible) return
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = search.query,
+            onValueChange = { vm.updateDexSearchQuery(it) },
+            placeholder = { Text("在 smali 中搜索") },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+            trailingIcon = {
+                if (search.matches.isNotEmpty()) {
+                    IconButton(onClick = { vm.nextDexSearchMatch() }) {
+                        Text("${search.current + 1}/${search.matches.size}")
+                    }
+                } else {
+                    IconButton(onClick = { vm.closeDexSearch() }) {
+                        Icon(Icons.Default.Close, contentDescription = "关闭搜索")
+                    }
+                }
+            }
+        )
     }
 }
