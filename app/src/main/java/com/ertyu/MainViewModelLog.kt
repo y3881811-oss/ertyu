@@ -74,7 +74,7 @@ fun MainViewModel.refreshLogs() {
             var line: String?
             // 只取最近 1500 行，防止卡顿
             while (reader.readLine().also { line = it } != null) {
-                logcatLines.add(line!!)
+                line?.let { logcatLines.add(it) }
                 if (logcatLines.size > 1500) logcatLines.removeAt(0)
             }
             reader.close()

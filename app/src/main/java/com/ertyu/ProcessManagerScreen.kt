@@ -50,7 +50,7 @@ fun ProcessManagerScreen(vm: MainViewModel) {
             if (state.isLoading) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else if (state.error != null) {
-                Text(state.error!!, Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.error)
+                Text(state.error.orEmpty(), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.error)
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     item {

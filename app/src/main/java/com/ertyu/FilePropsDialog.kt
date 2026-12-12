@@ -39,7 +39,7 @@ fun FilePropsDialog(vm: MainViewModel) {
                     RowLine("修改时间", SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(p.lastModified)))
                     RowLine("可读/可写/可执行", "${p.canRead} / ${p.canWrite} / ${p.canExecute}")
                     if (p.sha256 != null) {
-                        RowLine("SHA-256", p.sha256!!)
+                        RowLine("SHA-256", p.sha256.orEmpty())
                     } else if (!p.isDirectory) {
                         TextButton(onClick = { vm.computePropsHash() }) { Text("计算 SHA-256") }
                     }

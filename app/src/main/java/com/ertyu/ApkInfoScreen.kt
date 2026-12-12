@@ -125,7 +125,7 @@ fun ApkInfoScreen(vm: MainViewModel) {
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-                state.info != null -> ApkInfoContent(state.info!!)
+                state.info != null -> state.info?.let { ApkInfoContent(it) }
             }
         }
     }
