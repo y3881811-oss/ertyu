@@ -1,3 +1,4 @@
+@file:Suppress("RedundantCallOfConversionMethod")
 package com.ertyu.engine
 
 import com.android.tools.smali.dexlib2.DexFileFactory

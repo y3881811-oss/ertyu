@@ -1,3 +1,4 @@
+@file:Suppress("Deprecated")
 package com.ertyu
 
 import androidx.compose.foundation.background
@@ -15,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -139,7 +141,7 @@ fun EditorScreen(vm: MainViewModel) {
                         enabled = undoRedo.canRedo
                     ) { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "重做") }
                     IconButton(onClick = { vm.openTts(state.content) }) {
-                        Icon(Icons.Default.VolumeUp, contentDescription = "朗读")
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "朗读")
                     }
                     IconButton(onClick = { vm.openEncodingSave() }) {
                         Icon(Icons.Default.Translate, contentDescription = "编码转换另存")

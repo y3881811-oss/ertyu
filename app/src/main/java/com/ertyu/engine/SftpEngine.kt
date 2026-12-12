@@ -1,3 +1,4 @@
+@file:Suppress("UnusedReturnValue")
 package com.ertyu.engine
 
 import com.jcraft.jsch.ChannelSftp

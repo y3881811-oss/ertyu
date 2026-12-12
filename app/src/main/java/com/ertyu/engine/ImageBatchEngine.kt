@@ -54,7 +54,7 @@ object ImageBatchEngine {
                 FileOutputStream(target).use { out ->
                     bmp.compress(fmt, options.quality.coerceIn(30, 100), out)
                 }
-                if (bmp !== null) bmp.recycle()
+                bmp.recycle()
                 ok++
             } catch (e: Exception) {
                 AppLogger.e("ImageBatch", "处理失败 ${file.name}", e)

@@ -1,3 +1,4 @@
+@file:Suppress("Deprecated")
 package com.ertyu
 
 import androidx.compose.foundation.layout.*

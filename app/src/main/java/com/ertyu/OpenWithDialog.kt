@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -50,7 +51,7 @@ fun OpenWithDialog(vm: MainViewModel) {
                             .padding(horizontal = 8.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.OpenInNew, contentDescription = null,
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary)
                         Text(t.label, Modifier.padding(start = 12.dp),
                             style = MaterialTheme.typography.bodyMedium)

@@ -1,3 +1,4 @@
+@file:Suppress("Deprecated")
 package com.ertyu.ui
 
 import androidx.compose.foundation.clickable

@@ -1,3 +1,4 @@
+@file:Suppress("UnusedReturnValue")
 package com.ertyu
 
 import androidx.activity.compose.BackHandler
