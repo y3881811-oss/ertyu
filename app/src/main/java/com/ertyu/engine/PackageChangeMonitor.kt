@@ -1,4 +1,4 @@
-@file:Suppress("UNUSED_VALUE")
+@file:Suppress("UNUSED_RETURN_VALUE")
 package com.ertyu.engine
 
 import android.content.BroadcastReceiver

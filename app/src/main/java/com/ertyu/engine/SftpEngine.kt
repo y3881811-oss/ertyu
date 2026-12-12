@@ -1,4 +1,4 @@
-@file:Suppress("UNUSED_VALUE","DEPRECATION")
+@file:Suppress("UNUSED_RETURN_VALUE","DEPRECATION")
 package com.ertyu.engine
 
 import com.jcraft.jsch.ChannelSftp

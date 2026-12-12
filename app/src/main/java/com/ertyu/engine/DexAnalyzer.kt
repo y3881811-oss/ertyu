@@ -1,4 +1,4 @@
-@file:Suppress("REDUNDANT_CALL_OF_CONVERSION_METHOD","UNUSED_VALUE")
+@file:Suppress("REDUNDANT_CALL_OF_CONVERSION_METHOD","UNUSED_RETURN_VALUE")
 package com.ertyu.engine
 
 import com.android.tools.smali.dexlib2.DexFileFactory
