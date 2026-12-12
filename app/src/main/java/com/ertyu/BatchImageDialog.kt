@@ -61,7 +61,7 @@ fun BatchImageDialog(vm: MainViewModel) {
                     Text("质量 ${quality.toInt()}", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         state = androidx.compose.material3.rememberSliderState(
-                            initialValue = quality, valueRange = 40f..100f
+                            value = quality, trackRange = 40f..100f
                         ),
                         onValueChange = { quality = it }
                     )

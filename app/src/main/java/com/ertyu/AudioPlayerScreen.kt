@@ -259,7 +259,7 @@ fun AudioPlayerScreen(vm: MainViewModel) {
             // 进度条
             Slider(
                 state = androidx.compose.material3.rememberSliderState(
-                    initialValue = currentPos.coerceIn(0f, duration), valueRange = 0f..duration
+                    value = currentPos.coerceIn(0f, duration), trackRange = 0f..duration
                 ),
                 onValueChange = { exoPlayer.seekTo(it.toLong()) }
             )

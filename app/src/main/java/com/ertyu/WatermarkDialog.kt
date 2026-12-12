@@ -50,14 +50,14 @@ fun WatermarkDialog(vm: MainViewModel) {
                     Text("字号 ${size.toInt()}", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         state = androidx.compose.material3.rememberSliderState(
-                            initialValue = size, valueRange = 12f..72f
+                            value = size, trackRange = 12f..72f
                         ),
                         onValueChange = { size = it }
                     )
                     Text("透明度 ${alpha.toInt()}", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         state = androidx.compose.material3.rememberSliderState(
-                            initialValue = alpha, valueRange = 20f..255f
+                            value = alpha, trackRange = 20f..255f
                         ),
                         onValueChange = { alpha = it }
                     )
