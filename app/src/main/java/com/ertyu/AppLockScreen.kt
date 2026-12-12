@@ -28,14 +28,25 @@ fun AppLockScreen(vm: MainViewModel) {
             Spacer(Modifier.height(16.dp))
             Text("请输入应用锁 PIN", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = pin,
-                onValueChange = { if (it.length <= 8) pin = it.filter { c -> c.isDigit() } },
+            val pinState = androidx.compose.material3.rememberTextFieldState(pin)
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                snapshotFlow { pinState.text.toString() }.collect { v ->
+                    pin = v.filter { c -> c.isDigit() }.take(8)
+                }
+            }
+            OutlinedSecureTextField(
+                state = pinState,
                 label = { Text("PIN（4-8 位）") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
                 isError = state.error != null,
-                supportingText = { state.error?.let { Text(it) } }
+                supportingText = { state.error?.let { Text(it) } },
+                inputTransformation = androidx.compose.runtime.remember {
+                    androidx.compose.foundation.text.input.InputTransformation {
+                        val filtered = originalText.filter { c -> c.isDigit() }.take(8)
+                        if (filtered != originalText.toString()) {
+                            replace(0, originalText.length, filtered)
+                        }
+                    }
+                }
             )
             Spacer(Modifier.height(16.dp))
             Button(
