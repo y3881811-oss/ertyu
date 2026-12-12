@@ -69,13 +69,15 @@ fun MainViewModel.refreshLogs() {
         // 2. 抓取底层系统 Logcat
         val logcatLines = mutableListOf<String>()
         try {
-            val process = Runtime.getRuntime().exec("logcat -d -v time")
+            // 源头就按本应用 tag 过滤，避免被 BackgroundFallback 等系统日志刷出缓冲区
+            val process = Runtime.getRuntime().exec(
+                arrayOf("/system/bin/logcat", "-d", "-v", "threadtime", "EYU_Log:*", "com.ertyu:*")
+            )
             val reader = process.inputStream.bufferedReader()
             var line: String?
-            // 只取最近 1500 行，防止卡顿
             while (reader.readLine().also { line = it } != null) {
                 line?.let { logcatLines.add(it) }
-                if (logcatLines.size > 1500) logcatLines.removeAt(0)
+                if (logcatLines.size > 800) logcatLines.removeAt(0)
             }
             reader.close()
         } catch (_: Exception) { }
@@ -172,4 +174,12 @@ fun MainViewModel.exportLogs() {
             }
         }
     }
+}
+
+/** 重启 logcat 监听（采集器卡住/被系统杀掉时用） */
+fun MainViewModel.restartLogCollector() {
+    com.ertyu.engine.LogcatCollector.stop()
+    com.ertyu.engine.LogcatCollector.start()
+    showToast("日志监听已重启")
+    refreshLogs()
 }

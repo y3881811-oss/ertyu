@@ -45,6 +45,9 @@ fun LogViewerScreen(vm: MainViewModel) {
                     IconButton(onClick = { inputPath = AppLogger.getCustomPath() ?: ""; showDirDialog = true }) {
                         Icon(Icons.Default.Settings, "设置目录")
                     }
+                    IconButton(onClick = { vm.restartLogCollector() }) {
+                        Icon(Icons.Default.Replay, "重启监听")
+                    }
                     IconButton(onClick = { vm.refreshLogs() }) {
                         Icon(Icons.Default.Refresh, "刷新")
                     }
