@@ -257,7 +257,7 @@ fun DrawerContent(
                 onDismiss()
                 vm.openBenchmark()
             }
-            DrawerItem("校验清单对比", Icons.Default.CompareArrows) {
+            DrawerItem("校验清单对比", Icons.AutoMirrored.Filled.CompareArrows) {
                 onDismiss()
                 vm.openManifestDiff()
             }
