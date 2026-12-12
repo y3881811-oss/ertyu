@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun DexViewerScreen(vm: MainViewModel) {
     val state by ApkToolsState.dexViewerState.collectAsState()
+    var dexListMenu by remember { mutableStateOf(false) }
 
     // 如果选了类，显示 smali 内容
     if (state.selectedClass != null) {
@@ -67,6 +68,34 @@ fun DexViewerScreen(vm: MainViewModel) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                },
+                actions = {
+                    Box {
+                        IconButton(onClick = { dexListMenu = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "DEX 分析工具")
+                        }
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = dexListMenu,
+                            onDismissRequest = { dexListMenu = false }
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("DEX 统计") },
+                                onClick = { dexListMenu = false; vm.openDexTool("stats") }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("字符串常量搜索") },
+                                onClick = { dexListMenu = false; vm.openDexTool("strings") }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("方法交叉引用") },
+                                onClick = { dexListMenu = false; vm.openDexTool("xref") }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("导出类列表") },
+                                onClick = { dexListMenu = false; vm.exportDexClassList() }
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
@@ -128,7 +157,7 @@ fun DexViewerScreen(vm: MainViewModel) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { vm.openSmaliClass(cls) }
+                                .clickable { vm.showDexClassDetail(cls) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             Text(
