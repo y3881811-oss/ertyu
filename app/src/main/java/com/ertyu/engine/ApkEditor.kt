@@ -28,7 +28,7 @@ object ApkEditor {
         add: List<Pair<File, String>> = emptyList(),
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): Result<Int> = withContext(Dispatchers.IO) {
-        runCatching {
+        try {
             if (!apk.isFile) throw IllegalArgumentException("APK 不存在")
             val tmp = File(apk.parentFile, ".${apk.name}.edit_tmp")
             if (tmp.exists()) tmp.delete()
@@ -72,8 +72,8 @@ object ApkEditor {
                 tmp.delete()
             }
             count
-        }.onFailure {
-            runCatching { File(apk.parentFile, ".${apk.name}.edit_tmp").delete() }
+        } catch (_: Throwable) {}.onFailure {
+            try { File(apk.parentFile, ".${apk.name}.edit_tmp").delete() } catch (_: Throwable) {}
         }
     }
 }

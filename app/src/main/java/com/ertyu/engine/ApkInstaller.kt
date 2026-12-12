@@ -118,7 +118,7 @@ object ApkInstaller {
                 data = Uri.parse("package:${context.packageName}")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            runCatching { context.startActivity(intent) }
+            try { context.startActivity(intent) } catch (_: Throwable) {}
         }
     }
 }

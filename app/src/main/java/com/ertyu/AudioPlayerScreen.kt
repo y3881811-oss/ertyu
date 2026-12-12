@@ -115,9 +115,9 @@ fun AudioPlayerScreen(vm: MainViewModel) {
     // 恢复上次的倍速
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        runCatching {
+        try {
             exoPlayer.setPlaybackSpeed(com.ertyu.engine.audio.AudioSpeedPrefs.get(appContext))
-        }
+        } catch (_: Throwable) {}
     }
 
     if (showEq) {
@@ -199,7 +199,7 @@ fun AudioPlayerScreen(vm: MainViewModel) {
                         val speeds = com.ertyu.engine.audio.AudioSpeedPrefs.speeds
                         speedState.intValue = (speedState.intValue + 1) % speeds.size
                         val target = speeds[speedState.intValue]
-                        runCatching { exoPlayer.setPlaybackSpeed(target) }
+                        try { exoPlayer.setPlaybackSpeed(target) } catch (_: Throwable) {}
                         com.ertyu.engine.audio.AudioSpeedPrefs.set(appContext, target)
                         vm.showToast("倍速 ${target}x")
                     }) {

@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                 @Suppress("DEPRECATION")
                 val confirmIntent = intent.getParcelableExtra<Intent>(android.content.Intent.EXTRA_INTENT)
                 if (confirmIntent != null) {
-                    runCatching { startActivity(confirmIntent) }
+                    try { startActivity(confirmIntent) } catch (_: Throwable) {}
                 }
             } else {
                 // 把系统安装结果转给 ViewModel，用于结束“提交安装”等待
@@ -79,17 +79,17 @@ class MainActivity : ComponentActivity() {
         // 小组件点击：打开指定目录
         intent?.getStringExtra("widget_dir")?.takeIf { it.isNotBlank() }?.let { path ->
             window.decorView.postDelayed({
-                runCatching {
+                try {
                     vm.openDirectory(true, android.net.Uri.fromFile(java.io.File(path)))
-                }
+                } catch (_: Throwable) {}
             }, 400L)
         }
         val dir = intent?.getStringExtra(com.ertyu.engine.ShortcutHelper.EXTRA_OPEN_DIR) ?: return
         if (dir.isBlank()) return
         window.decorView.postDelayed({
-            runCatching {
+            try {
                 vm.openDirectory(true, android.net.Uri.fromFile(java.io.File(dir)))
-            }
+            } catch (_: Throwable) {}
         }, 400L)
     }
 
@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
             val accent = com.ertyu.ui.AccentPalette.colorOf(settings.accentColor)
             // 硬件键盘快捷键（平板/外接键盘）：F5 刷新、Ctrl+H 隐藏文件、Ctrl+G 网格
             val keyFocus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
+            LaunchedEffect(Unit) { try { keyFocus.requestFocus() } catch (_: Throwable) {} }
             LaunchedEffect(Unit) {
                 com.ertyu.pickResult.collect { picked ->
                     if (picked != null) {
@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
             }
 
             // 到期备份任务在启动时跑一次
-            LaunchedEffect(Unit) { runCatching { vm.runDueBackups() } }
+            LaunchedEffect(Unit) { try { vm.runDueBackups() } catch (_: Throwable) {} }
             // 应用锁：启动时校验
             LaunchedEffect(Unit) {
                 if (com.ertyu.engine.AppLockEngine.isEnabled(this@MainActivity)) {
@@ -226,7 +226,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        runCatching { unregisterReceiver(installReceiver) }
+        try { unregisterReceiver(installReceiver) } catch (_: Throwable) {}
         PackageChangeMonitor.stop(this)
         super.onDestroy()
     }
