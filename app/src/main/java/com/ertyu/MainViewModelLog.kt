@@ -147,13 +147,13 @@ fun MainViewModel.exportLogs(errorsOnly: Boolean = false) {
                 // 打包 .log 文件（含轮转副本）；errorsOnly 时只保留 E/F 行 + 堆栈续行
                 com.ertyu.engine.LogRotation.allLogs(logDir).forEach { file ->
                     val content = if (errorsOnly) {
-                        file.readLines().filter { line ->
+                        com.ertyu.engine.LogRotation.readLines(file).filter { line ->
                             line.contains(" [E] ") || line.contains(" [F] ") ||
                                 line.trimStart().startsWith("at ") ||
                                 line.trimStart().startsWith("Caused by:") ||
                                 line.trimStart().startsWith("Suppressed:")
                         }.joinToString("\n")
-                    } else file.readText()
+                    } else com.ertyu.engine.LogRotation.readText(file)
                     if (content.isNotBlank()) {
                         zos.putNextEntry(ZipEntry("AppLogs/${file.name}"))
                         zos.write(sanitize(content).toByteArray())
