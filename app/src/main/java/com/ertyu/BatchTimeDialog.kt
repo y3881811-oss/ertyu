@@ -1,6 +1,7 @@
 package com.ertyu
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
@@ -36,7 +37,7 @@ fun BatchTimeDialog(vm: MainViewModel) {
                 if (state.busy) {
                     LinearProgressIndicator(
                         progress = { if (state.total > 0) state.done.toFloat() / state.total else 0f },
-                        modifier = androidx.compose.foundation.layout.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Text("${state.done}/${state.total}")
                 } else {
