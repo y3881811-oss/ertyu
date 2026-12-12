@@ -56,6 +56,25 @@ fun ApkBrowserScreen(vm: MainViewModel) {
     var entryActionTarget by remember { mutableStateOf<ApkEntry?>(null) }
     var currentDir by remember { mutableStateOf("") }
     var showMenu by remember { mutableStateOf(false) }
+    var replaceTarget by remember { mutableStateOf<ApkEntry?>(null) }
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    val replaceLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val p = getPathFromUri(appCtx, uri)
+            if (p != null) replaceTarget?.let { vm.apkReplaceEntry(it, java.io.File(p)) }
+            else vm.showToast("无法读取所选文件")
+        }
+    }
+    val addLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            val files = uris.mapNotNull { getPathFromUri(appCtx, it) }.map(::java.io.File)
+            vm.apkAddFiles(files, currentDir)
+        }
+    }
 
     val displayEntries = remember(state.entries, state.filterQuery, currentDir) {
         if (state.filterQuery.isNotBlank()) {
@@ -111,6 +130,10 @@ fun ApkBrowserScreen(vm: MainViewModel) {
                                     if (dex != null) vm.exportAllSmaliFor(state.apkPath, dex.path)
                                     else vm.showToast("这个 APK 里没有 classes.dex")
                                 }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("添加文件到当前目录…") },
+                                onClick = { showMenu = false; addLauncher.launch(arrayOf("*/*")) }
                             )
                             androidx.compose.material3.DropdownMenuItem(
                                 text = { Text("清空 DEX 反编译缓存") },
@@ -220,7 +243,20 @@ fun ApkBrowserScreen(vm: MainViewModel) {
         AlertDialog(
             onDismissRequest = { entryActionTarget = null },
             title = { Text(entry.path, maxLines = 3, overflow = TextOverflow.Ellipsis) },
-            text = { Column { Text("大小：${entry.sizeText}") } },
+            text = {
+                Column {
+                    Text("大小：${entry.sizeText}")
+                    TextButton(onClick = {
+                        replaceTarget = entry
+                        entryActionTarget = null
+                        replaceLauncher.launch(arrayOf("*/*"))
+                    }) { Text("用本地文件替换…") }
+                    TextButton(onClick = {
+                        vm.apkDeleteEntry(entry)
+                        entryActionTarget = null
+                    }) { Text("从 APK 删除", color = MaterialTheme.colorScheme.error) }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     vm.extractApkEntry(entry)
@@ -233,3 +269,16 @@ fun ApkBrowserScreen(vm: MainViewModel) {
         )
     }
 }
+
+private fun getPathFromUri(context: android.content.Context, uri: android.net.Uri): String? = try {
+    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+        if (c.moveToFirst()) {
+            val name = c.getString(0)
+            val file = java.io.File(context.cacheDir, name)
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                file.outputStream().use { input.copyTo(it) }
+            }
+            file.absolutePath
+        } else null
+    }
+} catch (_: Exception) { null }
