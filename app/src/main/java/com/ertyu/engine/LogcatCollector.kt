@@ -53,7 +53,8 @@ object LogcatCollector {
             val pid = Process.myPid()
             AppLogger.sysLog("I", "logcat 监听启动 pid=$pid")
 
-            val streaming = stream(listOf("/system/bin/logcat", "-v", "threadtime", "--pid=$pid", "*:W"), pid)
+            // 用 tag 过滤而不是 --pid：应用重启后旧进程日志也能抓到（EYU_Log 是本应用的日志 tag）
+            val streaming = stream(listOf("/system/bin/logcat", "-v", "threadtime", "EYU_Log:*"), pid)
             AppLogger.sysLog(
                 "I",
                 "logcat 流式结果：本应用 ${streaming.captured} 行，exit=${streaming.exit}，持续 ${streaming.ranMs}ms"
@@ -136,7 +137,7 @@ object LogcatCollector {
         val pidTail = runDump(
             arrayOf(
                 "/system/bin/logcat", "-v", "threadtime",
-                "-t", TAIL_LINES.toString(), "--pid=$selfPid", "*:W"
+                "-t", TAIL_LINES.toString(), "EYU_Log:*"
             ),
             selfPid
         )
@@ -187,17 +188,18 @@ object LogcatCollector {
 
     /** 返回 true 表示这一行被记录（只记录本应用 pid 的行，并按内容去重） */
     private fun handleLine(line: String, selfPid: Int): Boolean {
-        if (line.contains(OWN_TAG)) return false
         if (NOISE.any { line.contains(it) }) return false
 
         val m = lineRegex.find(line)
         if (m != null) {
-            val pid = m.groupValues[2].toIntOrNull() ?: return false
-            if (pid != selfPid) return false
             val timeStr = m.groupValues[1]
             val level = m.groupValues[3]
             val tag = m.groupValues[4].trim()
             val msg = m.groupValues[5].trimEnd()
+            // 本应用日志：EYU_Log tag / com.ertyu 包 tag，或当前 pid
+            val pid = m.groupValues[2].toIntOrNull()
+            val isOwn = tag == OWN_TAG || tag.startsWith("com.ertyu") || pid == selfPid
+            if (!isOwn) return false
             val key = "$timeStr|$level|$tag|$msg"
             if (!rememberLine(key)) return false
             AppLogger.sysLog(level, "[$timeStr][$tag] $msg")
