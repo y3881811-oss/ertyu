@@ -137,6 +137,7 @@ dependencies {
 
     // APK 与 DEX 处理工具
     implementation(libs.arsc.lib)
+    implementation(libs.smali)
     implementation(libs.smali.baksmali)
     implementation(libs.smali.dexlib2)
 

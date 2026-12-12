@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import com.ertyu.engine.AppLogger
 import com.ertyu.engine.ApkEditor
 import com.ertyu.engine.SmaliAssembler
-import com.ertyu.model.ApkToolsState
 import com.ertyu.model.DexMapHolder
 import com.ertyu.model.SmaliEditHolder
 import kotlinx.coroutines.flow.update
