@@ -109,6 +109,7 @@ fun MainViewModel.refreshLogs() {
 
 fun MainViewModel.clearLogs() {
     viewModelScope.launch(Dispatchers.IO) {
+        com.ertyu.engine.LogTailReader.reset()
         AppLogger.getLogDir().listFiles()?.forEach { it.delete() }
         withContext(Dispatchers.Main) {
             LogStateHolder.state.update { it.copy(logs = emptyList(), logcatLines = emptyList()) }

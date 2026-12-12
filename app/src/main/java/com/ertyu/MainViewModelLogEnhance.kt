@@ -34,10 +34,33 @@ fun MainViewModel.toggleAutoRefresh(on: Boolean) {
 /** 静默刷新：保留选择状态，不显示 loading */
 private fun MainViewModel.refreshLogsQuiet() {
     viewModelScope.launch(Dispatchers.IO) {
-        val entries = readStructuredLogs()
-        val stats = computeStats(entries)
+        // 增量读取：只读每个日志文件的新增字节，避免大日志整份重读卡顿
+        val dir = AppLogger.getLogDir()
+        val newEntries = mutableListOf<com.ertyu.model.LogEntry>()
+        com.ertyu.engine.LogRotation.allLogs(dir).take(7).forEach { file ->
+            val text = com.ertyu.engine.LogTailReader.readNew(file)
+            if (text.isBlank()) return@forEach
+            val inFile = mutableListOf<com.ertyu.model.LogEntry>()
+            val regex = Regex("^(\\d{2}:\\d{2}:\\d{2}\\.\\d{3}) \\[(\\w)\\] \\[(.*?)\\] (.*)$")
+            text.lineSequence().forEach { line ->
+                val m = regex.find(line)
+                if (m != null) {
+                    inFile.add(com.ertyu.model.LogEntry(m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4]))
+                } else if (line.isNotBlank() && inFile.isNotEmpty()) {
+                    val last = inFile.removeAt(inFile.size - 1)
+                    inFile.add(last.copy(message = last.message + "\n" + line))
+                }
+            }
+            newEntries.addAll(inFile.reversed())
+        }
         withContext(Dispatchers.Main) {
-            LogStateHolder.state.update { it.copy(logs = entries, stats = stats) }
+            LogStateHolder.state.update { old ->
+                if (newEntries.isEmpty()) old
+                else {
+                    val merged = newEntries + old.logs
+                    old.copy(logs = merged, stats = computeStats(merged))
+                }
+            }
         }
     }
 }
