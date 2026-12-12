@@ -160,6 +160,8 @@ fun AppRoot(vm: MainViewModel) {
     SplitDialog(vm)
     CrashPromptDialog(vm)
     EncodingSaveDialog(vm)
+    BatchTimeDialog(vm)
+    CaseConvertDialog(vm)
 
     // ================== 页面路由 ==================
     when {

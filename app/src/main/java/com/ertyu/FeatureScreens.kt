@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -146,6 +148,12 @@ fun DuplicateScanScreen(vm: MainViewModel, rootDir: java.io.File) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { vm.selectDuplicateStrategy("newest") }) {
+                        Icon(Icons.Default.Update, "保留最新")
+                    }
+                    IconButton(onClick = { vm.selectDuplicateStrategy("largest") }) {
+                        Icon(Icons.Default.Save, "保留最大")
+                    }
                     IconButton(onClick = { vm.deleteSelectedDuplicates() }) {
                         Icon(Icons.Default.Delete, "删除选中")
                     }

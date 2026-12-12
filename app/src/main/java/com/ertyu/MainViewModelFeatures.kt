@@ -56,6 +56,25 @@ fun MainViewModel.deleteSelectedDuplicates() {
         _duplicateScanState.update { it.copy(selectedFiles = emptySet(), groups = emptyList(), progressText = "已清理完毕") }
     }
 }
+/** 重复文件：每组保留一个，其余选中（策略：最新 / 最大） */
+fun MainViewModel.selectDuplicateStrategy(strategy: String) {
+    val groups = _duplicateScanState.value.groups
+    val selected = mutableSetOf<String>()
+    groups.forEach { group ->
+        val keeper = when (strategy) {
+            "newest" -> group.files.maxByOrNull { it.lastModified() }
+            "largest" -> group.files.maxByOrNull { it.length() }
+            "oldest" -> group.files.minByOrNull { it.lastModified() }
+            else -> null
+        }
+        group.files.forEach { f ->
+            if (f.absolutePath != keeper?.absolutePath) selected.add(f.absolutePath)
+        }
+    }
+    _duplicateScanState.update { it.copy(selectedFiles = selected) }
+    showToast("已按「${when (strategy) { "newest" -> "保留最新"; "largest" -> "保留最大"; else -> "保留最旧" }}」选中 ${selected.size} 项")
+}
+
 fun MainViewModel.closeDuplicateScan() { _duplicateScanState.value = DuplicateScanState() }
 
 fun MainViewModel.renameByExif(isLeft: Boolean, item: FileItem) {

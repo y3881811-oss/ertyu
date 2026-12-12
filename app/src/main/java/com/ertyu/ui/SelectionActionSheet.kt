@@ -67,6 +67,8 @@ fun SelectionActionSheet(
     onEditTime: ((FileItem) -> Unit)? = null,
     onColorLabel: ((List<FileItem>) -> Unit)? = null,
     onQuickCrypto: ((FileItem) -> Unit)? = null,
+    onBatchTime: ((List<FileItem>) -> Unit)? = null,
+    onCaseConvert: ((List<FileItem>) -> Unit)? = null,
     onRepairZip: ((FileItem) -> Unit)? = null,
     onWatermark: ((List<FileItem>) -> Unit)? = null,
     onBatchExtractEach: ((List<FileItem>) -> Unit)? = null,
@@ -209,6 +211,12 @@ fun SelectionActionSheet(
                 }
                 onColorLabel?.let { cb ->
                     SheetItem("设置颜色标签") { cb(selectedItems); onDismiss() }
+                }
+                onBatchTime?.let { cb ->
+                    SheetItem("批量修改时间戳") { cb(selectedItems); onDismiss() }
+                }
+                onCaseConvert?.let { cb ->
+                    SheetItem("文件名大小写转换") { cb(selectedItems); onDismiss() }
                 }
                 onBatchChecksum?.let { cb ->
                     SheetItem("校验哈希 (SHA-256)") { cb(selectedItems); onDismiss() }
