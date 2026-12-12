@@ -33,16 +33,7 @@ object LogcatCollector {
         """^\d{2}-\d{2}\s+(\d{2}:\d{2}:\d{2}\.\d{3})\s+(\d+)\s+\d+\s+([EWF])\s+(.+?)\s*:\s?(.*)$"""
     )
 
-    private val NOISE = listOf(
-        "jdwp agent",
-        "persist.vendor.sys.activitylog",
-        "Access denied finding property",
-        "Unable to open '/dev/",
-        "Failed to read property",
-        "initVivoBgFallback",
-        "BackgroundFallback",
-        "ioctl c0044901"
-    )
+    private val NOISE = LogFilterUtil.NOISE
 
     private data class StreamResult(val captured: Int, val exit: Int, val ranMs: Long)
     private data class DumpResult(val total: Int, val own: Int, val exit: Int, val usedTail: Boolean)
@@ -188,7 +179,7 @@ object LogcatCollector {
 
     /** 返回 true 表示这一行被记录（只记录本应用 pid 的行，并按内容去重） */
     private fun handleLine(line: String, selfPid: Int): Boolean {
-        if (NOISE.any { line.contains(it) }) return false
+        if (LogFilterUtil.isNoise(line)) return false
 
         val m = lineRegex.find(line)
         if (m != null) {

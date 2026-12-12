@@ -79,12 +79,14 @@ fun MainViewModel.refreshLogs() {
             }
             reader.close()
         } catch (_: Exception) { }
+        // 过滤系统噪声，只留本应用相关日志（与采集器规则一致）
+        val filtered = com.ertyu.engine.LogFilterUtil.filterForDisplay(logcatLines)
 
         withContext(Dispatchers.Main) {
             LogStateHolder.state.update { 
                 it.copy(
                     logs = allEntries.reversed(),
-                    logcatLines = logcatLines,
+                    logcatLines = filtered,
                     isLoading = false,
                     stats = com.ertyu.model.LogStats(
                         errors = allEntries.count { it.level == "E" },
