@@ -75,12 +75,12 @@ fun PdfViewerScreen(vm: MainViewModel) {
         ) {
             when {
                 state.loading || (bitmap == null && state.pageCount > 0) -> CircularProgressIndicator()
-                bitmap != null -> Image(
-                    bitmap!!.asImageBitmap(),
+                bitmap != null -> bitmap?.let { bmp -> Image(
+                    bmp.asImageBitmap(),
                     contentDescription = "PDF 第 ${state.pageIndex + 1} 页",
                     modifier = Modifier.fillMaxWidth(),
                     contentScale = ContentScale.FillWidth
-                )
+                ) }
                 else -> Text("无法预览这个 PDF", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

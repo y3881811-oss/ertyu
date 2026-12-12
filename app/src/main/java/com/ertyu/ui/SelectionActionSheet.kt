@@ -240,20 +240,20 @@ fun SelectionActionSheet(
                 }
                 if (isSingle && singleItem != null) {
                     onQuickPreview?.let { cb ->
-                        SheetItem("快速预览") { cb(singleItem!!); onDismiss() }
+                        SheetItem("快速预览") { cb(singleItem); onDismiss() }
                     }
                     onEditNote?.let { cb ->
-                        SheetItem("备注") { cb(singleItem!!); onDismiss() }
+                        SheetItem("备注") { cb(singleItem); onDismiss() }
                     }
                     onCreateLink?.let { cb ->
-                        SheetItem("创建硬链接 / 软链接") { cb(singleItem!!); onDismiss() }
+                        SheetItem("创建硬链接 / 软链接") { cb(singleItem); onDismiss() }
                     }
                     onShowProperties?.let { cb ->
-                        SheetItem("文件属性") { cb(singleItem!!); onDismiss() }
+                        SheetItem("文件属性") { cb(singleItem); onDismiss() }
                     }
                     onRepairZip?.let { cb ->
-                        if (singleItem!!.name.endsWith(".zip", true)) {
-                            SheetItem("修复这个 ZIP") { cb(singleItem!!); onDismiss() }
+                        if (singleItem.name.endsWith(".zip", true)) {
+                            SheetItem("修复这个 ZIP") { cb(singleItem); onDismiss() }
                         }
                     }
                     onOpenWith?.let { cb ->
