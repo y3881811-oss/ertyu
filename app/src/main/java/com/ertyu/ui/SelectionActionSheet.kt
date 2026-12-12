@@ -70,6 +70,8 @@ fun SelectionActionSheet(
     onQuickCrypto: ((FileItem) -> Unit)? = null,
     onBatchTime: ((List<FileItem>) -> Unit)? = null,
     onCaseConvert: ((List<FileItem>) -> Unit)? = null,
+    onPickTargetCopy: ((List<FileItem>) -> Unit)? = null,
+    onPickTargetMove: ((List<FileItem>) -> Unit)? = null,
     onRepairZip: ((FileItem) -> Unit)? = null,
     onWatermark: ((List<FileItem>) -> Unit)? = null,
     onBatchExtractEach: ((List<FileItem>) -> Unit)? = null,
@@ -183,6 +185,12 @@ fun SelectionActionSheet(
             
             SheetItem("直接复制到对侧") { onCopyToOther(); onDismiss() }
             SheetItem("直接移动到对侧") { onMoveToOther(); onDismiss() }
+            onPickTargetCopy?.let { cb ->
+                SheetItem("复制到指定文件夹…") { cb(selectedItems); onDismiss() }
+            }
+            onPickTargetMove?.let { cb ->
+                SheetItem("移动到指定文件夹…") { cb(selectedItems); onDismiss() }
+            }
             onMoveTo?.let { cb ->
                 SheetItem("移动到指定目录…") { cb(true, selectedItems); onDismiss() }
             }

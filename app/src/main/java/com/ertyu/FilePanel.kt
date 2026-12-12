@@ -369,6 +369,14 @@ fun FilePanel(
             onQuickCrypto = { item -> vm.openCrypto(isLeft, item) },
             onBatchTime = { items -> vm.openBatchTime(items) },
             onCaseConvert = { items -> com.ertyu.model.CaseConvertHolder.request.value = items },
+            onPickTargetCopy = { items ->
+                com.ertyu.model.TargetPickerHolder.sourceUris = items.map { it.uriString }
+                vm.openTargetPicker("copy", "复制到指定文件夹")
+            },
+            onPickTargetMove = { items ->
+                com.ertyu.model.TargetPickerHolder.sourceUris = items.map { it.uriString }
+                vm.openTargetPicker("move", "移动到指定文件夹")
+            },
             onColorLabel = { items -> com.ertyu.model.ColorPickerHolder.items.value = items; vm.showToast("请在弹窗里选颜色") },
             onRepairZip = { item -> vm.repairZip(item) },
             onWatermark = { items -> vm.openWatermark(items) },

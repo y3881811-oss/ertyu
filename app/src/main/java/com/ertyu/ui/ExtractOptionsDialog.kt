@@ -51,6 +51,13 @@ fun ExtractOptionsDialog(vm: MainViewModel) {
 
                 Spacer(Modifier.height(8.dp))
 
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
+                    val uris = ArchiveOptionsHolder.extractState.value.targets.map { it.uriString }
+                    com.ertyu.model.TargetPickerHolder.sourceUris = uris
+                    vm.openTargetPicker("extract", "解压到指定文件夹")
+                }) {
+                    Text("解压到指定文件夹…", style = MaterialTheme.typography.bodyMedium)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { toOtherPanel = !toOtherPanel }) {
                     Checkbox(checked = toOtherPanel, onCheckedChange = { toOtherPanel = it })
                     Text("解压到另一窗口路径")

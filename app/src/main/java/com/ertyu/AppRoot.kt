@@ -162,6 +162,7 @@ fun AppRoot(vm: MainViewModel) {
     EncodingSaveDialog(vm)
     BatchTimeDialog(vm)
     CaseConvertDialog(vm)
+    TargetPickerDialog(vm)
 
     // ================== 页面路由 ==================
     when {
