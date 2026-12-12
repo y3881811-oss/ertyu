@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.ertyu.engine.AppLogger
 import com.ertyu.engine.DexDecompiler
-import com.ertyu.model.ApkToolsState
 import com.ertyu.model.DexSearchHolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
