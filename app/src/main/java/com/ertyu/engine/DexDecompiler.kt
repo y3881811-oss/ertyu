@@ -87,6 +87,6 @@ object DexDecompiler {
     }
 
     fun clearCache(cacheDir: File) {
-        runCatching { File(cacheDir, "smali").deleteRecursively() }
+        try { File(cacheDir, "smali").deleteRecursively() } catch (_: Throwable) {}
     }
 }

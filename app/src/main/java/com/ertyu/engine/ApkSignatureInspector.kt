@@ -40,9 +40,9 @@ object ApkSignatureInspector {
                     ?: signingInfo.signingCertificateHistory
                 if (sigs != null) {
                     for (sig in sigs) {
-                        runCatching {
+                        try {
                             signers.add(parseCertificate(sig.toByteArray()))
-                        }
+                        } catch (_: Throwable) {}
                     }
                 }
             }

@@ -57,7 +57,7 @@ object PackageChangeMonitor {
 
     fun stop(context: Context) {
         val r = receiver ?: return
-        runCatching { context.unregisterReceiver(r) }
+        try { context.unregisterReceiver(r) } catch (_: Throwable) {}
         receiver = null
         registered = false
     }
