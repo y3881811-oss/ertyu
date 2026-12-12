@@ -102,9 +102,9 @@ fun TerminalScreen(vm: MainViewModel) {
                     fontFamily = FontFamily.Monospace,
                     fontSize = 14.sp
                 )
-                BasicTextField(
-                    value = state.currentInput,
-                    onValueChange = { vm.updateTerminalInput(it) },
+                val terminalFieldState = com.ertyu.rememberSyncedTextField(state.currentInput) { vm.updateTerminalInput(it) }
+                androidx.compose.foundation.text.BasicTextField(
+                    state = terminalFieldState,
                     textStyle = TextStyle(color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 14.sp),
                     cursorBrush = SolidColor(Color.White),
                     modifier = Modifier.weight(1f),

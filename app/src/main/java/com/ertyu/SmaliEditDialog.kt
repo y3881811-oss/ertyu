@@ -38,9 +38,9 @@ fun SmaliEditDialog(vm: MainViewModel) {
                     Text(it, style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error)
                 }
-                BasicTextField(
-                    value = state.current,
-                    onValueChange = { vm.updateSmaliText(it) },
+                val smaliFieldState = rememberSyncedTextField(state.current) { vm.updateSmaliText(it) }
+                androidx.compose.foundation.text.BasicTextField(
+                    state = smaliFieldState,
                     textStyle = TextStyle(
                         fontFamily = FontFamily.Monospace, fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurface

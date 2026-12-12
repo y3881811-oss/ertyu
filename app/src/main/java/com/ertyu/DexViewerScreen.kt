@@ -271,9 +271,14 @@ private fun SmaliClassScreen(vm: MainViewModel) {
                             .padding(12.dp)
                     ) {
                         DexSearchBar(vm)
-                        BasicTextField(
-                            value = state.smaliContent,
-                            onValueChange = {},
+                        val smaliFieldState = androidx.compose.foundation.text.input.rememberTextFieldState(state.smaliContent)
+                        androidx.compose.runtime.LaunchedEffect(state.smaliContent) {
+                            if (smaliFieldState.text.toString() != state.smaliContent) {
+                                smaliFieldState.setTextAndPlaceCursorAtEnd(state.smaliContent)
+                            }
+                        }
+                        androidx.compose.foundation.text.BasicTextField(
+                            state = smaliFieldState,
                             readOnly = true,
                             textStyle = TextStyle(
                                 fontFamily = FontFamily.Monospace,

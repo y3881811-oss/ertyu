@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collect
@@ -41,4 +42,33 @@ fun rememberSecureField(
 fun digitsOnly(max: Int): InputTransformation = InputTransformation {
     val filtered = originalText.filter { it.isDigit() }.take(max)
     if (filtered != originalText.toString()) replace(0, originalText.length, filtered)
+}
+
+/**
+ * 可编辑 TextFieldState 与外部变量双向同步：
+ * - 用户输入 -> onChange 更新外部
+ * - 外部值变化（且不是本次输入引起）-> 写回 state
+ */
+@Composable
+fun rememberSyncedTextField(
+    externalValue: String,
+    onChange: (String) -> Unit
+): TextFieldState {
+    val state = rememberTextFieldState(externalValue)
+    var lastEmitted by remember { mutableStateOf(externalValue) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { state.text.toString() }.collect { raw ->
+            if (raw != lastEmitted) {
+                lastEmitted = raw
+                onChange(raw)
+            }
+        }
+    }
+    LaunchedEffect(externalValue) {
+        if (externalValue != lastEmitted) {
+            lastEmitted = externalValue
+            state.setTextAndPlaceCursorAtEnd(externalValue)
+        }
+    }
+    return state
 }
