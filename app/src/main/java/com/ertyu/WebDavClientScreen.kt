@@ -89,6 +89,7 @@ fun WebDavClientScreen(vm: MainViewModel) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
+                    @Suppress("DEPRECATION")
                     OutlinedTextField(
                         value = state.pass,
                         onValueChange = { vm.setWebDavPass(it) },

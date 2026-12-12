@@ -116,6 +116,7 @@ object ApkCloner {
             }
             val key = ks.getKey(keyAlias, keyPass.toCharArray()) as PrivateKey
             val cert = ks.getCertificate(keyAlias) as X509Certificate
+            @Suppress("DEPRECATION")
             val signerConfig = ApkSigner.SignerConfig.Builder(
                 keyAlias, key, listOf(cert)
             ).build()

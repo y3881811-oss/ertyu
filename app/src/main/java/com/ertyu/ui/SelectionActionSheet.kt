@@ -115,6 +115,7 @@ fun SelectionActionSheet(
     // 判断是否选中了压缩包（单个或多个都支持）
     val hasArchive = selectedItems.any { ArchiveFormat.isArchive(it.name) }
 
+    @Suppress("DEPRECATION")
     val sheetState = androidx.compose.material3.rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     )
