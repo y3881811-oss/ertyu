@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.ertyu.MainViewModel
 import com.ertyu.model.ArchiveOptionsHolder
 // 👇 补上跨包导入
+import com.ertyu.openTargetPicker
 import com.ertyu.cancelExtractOptions
 import com.ertyu.executeAdvancedExtract
 
