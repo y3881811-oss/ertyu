@@ -81,13 +81,18 @@ object ApkInstaller {
                             copied += n
                             onProgress(copied, total)
                         }
+                        // fsync 会把数据真正刷到磁盘，大包耗时明显；单独提示这个阶段
+                        onProgress(copied, total)
                         session.fsync(out)
                     }
                 }
 
                 val resultIntent = Intent(ACTION_INSTALL_RESULT)
                     .setPackage(context.packageName)
-                val flags = PendingIntent.FLAG_UPDATE_CURRENT
+                var flags = PendingIntent.FLAG_UPDATE_CURRENT
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    flags = flags or PendingIntent.FLAG_IMMUTABLE
+                }
                 val pendingIntent = PendingIntent.getBroadcast(
                     context,
                     sessionId,

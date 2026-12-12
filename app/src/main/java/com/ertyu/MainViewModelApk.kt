@@ -2,6 +2,8 @@ package com.ertyu
 
 import android.graphics.Bitmap
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import com.ertyu.engine.ApkBrowser
 import com.ertyu.engine.ApkInspector
 import com.ertyu.engine.ApkInstaller
@@ -171,8 +173,11 @@ private fun MainViewModel.startInstall(apkFile: File) {
         ) { copied, total ->
             _installState.update {
                 it.copy(
-                    stage = if (total > 0 && copied >= total) "提交安装…"
-                    else "复制中…",
+                    stage = when {
+                        total <= 0 -> "安装中…"
+                        copied < total -> "复制中… ${copied * 100 / total}%"
+                        else -> "正在写入存储并校验…（大包可能较慢）"
+                    },
                     copied = copied,
                     total = total
                 )
@@ -183,12 +188,31 @@ private fun MainViewModel.startInstall(apkFile: File) {
             is ApkInstaller.Result.Success -> {
                 _installState.update {
                     it.copy(
-                        stage = "已提交，请在弹出的系统界面确认",
+                        stage = "等待系统安装结果…",
                         copied = it.total
                     )
                 }
-                delay(1200)
-                _installState.value = InstallState()
+                // 真正等系统返回，而不是盲等 1.2 秒
+                val event = withTimeoutOrNull(180_000) {
+                    com.ertyu.model.InstallResultHolder.events.first()
+                }
+                when {
+                    event == null -> {
+                        _installState.update { it.copy(stage = "已提交，等待系统确认…") }
+                        delay(1500)
+                        _installState.value = InstallState()
+                    }
+                    event.status == android.content.pm.PackageInstaller.STATUS_SUCCESS -> {
+                        _toast.value = "安装完成"
+                        _installState.value = InstallState()
+                    }
+                    else -> {
+                        val msg = event.message ?: "系统未说明原因（status=${event.status}）"
+                        _installState.update {
+                            it.copy(stage = "安装失败", error = msg)
+                        }
+                    }
+                }
             }
             is ApkInstaller.Result.NeedInstallPermission -> {
                 _installState.value = InstallState()

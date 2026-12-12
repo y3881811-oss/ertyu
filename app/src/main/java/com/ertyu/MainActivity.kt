@@ -63,6 +63,12 @@ class MainActivity : ComponentActivity() {
                 if (confirmIntent != null) {
                     runCatching { startActivity(confirmIntent) }
                 }
+            } else {
+                // 把系统安装结果转给 ViewModel，用于结束“提交安装”等待
+                val msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE)
+                com.ertyu.model.InstallResultHolder.events.tryEmit(
+                    com.ertyu.model.InstallResultEvent(status, msg)
+                )
             }
         }
     }
