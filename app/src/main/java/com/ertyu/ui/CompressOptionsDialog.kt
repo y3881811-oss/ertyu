@@ -102,24 +102,18 @@ fun CompressOptionsDialog(vm: MainViewModel) {
 
                 // ================= 加密 =================
                 if (supportsEncryption) {
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
+                    androidx.compose.material3.OutlinedSecureTextField(
+                        state = rememberSecureField(password) { password = it },
                         label = { Text("密码（留空则不加密）") },
-                        singleLine = true,
-                        visualTransformation = com.ertyu.engine.PasswordMask,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (password.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = password2,
-                            onValueChange = { password2 = it },
+                        androidx.compose.material3.OutlinedSecureTextField(
+                            state = rememberSecureField(password2) { password2 = it },
                             label = { Text("确认密码") },
-                            singleLine = true,
                             isError = passwordMismatch,
-                            visualTransformation = com.ertyu.engine.PasswordMask,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             modifier = Modifier.fillMaxWidth()
                         )

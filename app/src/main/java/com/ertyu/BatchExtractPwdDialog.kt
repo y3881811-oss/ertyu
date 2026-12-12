@@ -30,9 +30,9 @@ fun BatchExtractPwdDialog(vm: MainViewModel) {
                     Text("所有压缩包使用同一个密码，分别解压到当前目录下的同名文件夹。",
                         style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = password, onValueChange = { password = it },
-                        label = { Text("解压密码") }, singleLine = true,
-                        visualTransformation = com.ertyu.engine.PasswordMask,
+                    androidx.compose.material3.OutlinedSecureTextField(
+                        state = rememberSecureField(password) { password = it },
+                        label = { Text("解压密码") },
                         modifier = Modifier.fillMaxWidth())
                 }
             }
