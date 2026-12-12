@@ -136,6 +136,29 @@ fun LogViewerScreen(vm: MainViewModel) {
                     }
                 }
             }
+            // 模块筛选
+            val modules = remember(state.logs) { vm.availableLogModules() }
+            if (modules.isNotEmpty()) {
+                var moduleExpanded by remember { mutableStateOf(false) }
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
+                    OutlinedButton(onClick = { moduleExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(state.moduleFilter ?: "全部模块", style = MaterialTheme.typography.labelSmall)
+                    }
+                    DropdownMenu(expanded = moduleExpanded, onDismissRequest = { moduleExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("全部模块") },
+                            onClick = { vm.setModuleFilter(null); moduleExpanded = false }
+                        )
+                        modules.forEach { m ->
+                            DropdownMenuItem(
+                                text = { Text(m) },
+                                onClick = { vm.setModuleFilter(m); moduleExpanded = false }
+                            )
+                        }
+                    }
+                }
+            }
+
             HorizontalDivider(Modifier.padding(top = 8.dp))
 
             LaunchedEffect(jumpToNextError) {
