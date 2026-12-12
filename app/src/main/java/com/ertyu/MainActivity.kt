@@ -98,6 +98,12 @@ class MainActivity : ComponentActivity() {
 
         PackageChangeMonitor.start(this)
         handleOpenDirIntent(intent)
+        // 作为文件选择器被别的 App 调用
+        if (intent?.action == Intent.ACTION_GET_CONTENT || intent?.action == Intent.ACTION_OPEN_DOCUMENT) {
+            com.ertyu.model.PickerState.active.value = true
+            com.ertyu.model.PickerState.allowMultiple = intent.flags and
+                Intent.FLAG_GRANT_READ_URI_PERMISSION != 0 && intent.action == Intent.ACTION_OPEN_DOCUMENT
+        }
 
         setContent {
             val settings by vm.settingsState.collectAsState()
@@ -111,6 +117,19 @@ class MainActivity : ComponentActivity() {
             // 硬件键盘快捷键（平板/外接键盘）：F5 刷新、Ctrl+H 隐藏文件、Ctrl+G 网格
             val keyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
+            LaunchedEffect(Unit) {
+                vm.pickResult.collect { picked ->
+                    if (picked != null) {
+                        val result = Intent().apply {
+                            data = picked.uri
+                            flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        }
+                        setResult(RESULT_OK, result)
+                        finish()
+                    }
+                }
+            }
+
             // 到期备份任务在启动时跑一次
             LaunchedEffect(Unit) { runCatching { vm.runDueBackups() } }
             // 应用锁：启动时校验
@@ -175,6 +194,9 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         collectSharedFiles(intent)
         handleOpenDirIntent(intent)
+        if (intent.action == Intent.ACTION_GET_CONTENT || intent.action == Intent.ACTION_OPEN_DOCUMENT) {
+            com.ertyu.model.PickerState.active.value = true
+        }
     }
 
     /** 处理「分享到 EYU文件管理器」/ 打开方式传入的文件 */

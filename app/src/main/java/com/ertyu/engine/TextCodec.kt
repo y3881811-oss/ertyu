@@ -13,6 +13,11 @@ import java.nio.charset.StandardCharsets
 object TextCodec {
     private val charsetByPath = HashMap<String, Charset>()
 
+    /** 文件被外部改写后清掉缓存的编码 */
+    fun charsetByPathForget(path: String) {
+        charsetByPath.remove(path)
+    }
+
     fun charsetOf(path: String): String =
         (charsetByPath[path] ?: StandardCharsets.UTF_8).name()
 

@@ -68,3 +68,31 @@ fun MainViewModel.renameByExif(isLeft: Boolean, item: FileItem) {
         _toast.value = "无法读取 EXIF 时间"
     }
 }
+
+fun MainViewModel.replaceInSearchResults(from: String, to: String, onDone: (String) -> Unit) {
+    val results = _contentSearchState.value.results
+    if (results.isEmpty() || from.isBlank()) {
+        showToast("没有搜索结果或替换内容为空")
+        return
+    }
+    viewModelScope.launch {
+        val files = results.map { it.file }.toSet()
+        val r = com.ertyu.engine.ContentReplacer.replace(files, from, to) { done, total ->
+            _contentSearchState.update { it.copy() }
+        }
+        r.onSuccess { res ->
+            val msg = "替换完成：${res.replacedFiles} 个文件，${res.occurrences} 处" +
+                if (res.failed > 0) "，失败 ${res.failed}" else ""
+            showToast(msg)
+            onDone(msg)
+            // 重新搜索刷新结果
+            val kw = _contentSearchState.value.query
+            if (kw.isNotBlank()) startContentSearch(
+                java.io.File(_contentSearchState.value.results.firstOrNull()?.file?.parent ?: "/storage/emulated/0"),
+                kw
+            )
+        }.onFailure {
+            showToast("替换失败：${it.message}")
+        }
+    }
+}

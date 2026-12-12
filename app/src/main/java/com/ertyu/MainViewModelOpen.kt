@@ -148,3 +148,9 @@ fun MainViewModel.resetFolderSize() {
     folderSizeJob = null
     _folderSizeState.value = FolderSizeState()
 }
+
+fun MainViewModel.pickFileAndFinish(item: FileItem) {
+    pickResult.value = item
+}
+
+val pickResult = kotlinx.coroutines.flow.MutableStateFlow<FileItem?>(null)

@@ -428,6 +428,11 @@ private fun handleItemClick(
         vm.openDirectory(isLeft, item.uri)
         return
     }
+    // 文件选择器模式：点击文件直接回传
+    if (com.ertyu.model.PickerState.active.value && !item.isDirectory) {
+        vm.pickFileAndFinish(item)
+        return
+    }
     val ext = item.name.substringAfterLast('.', "").lowercase()
     when {
         ext in SPLIT_APK_EXTS -> vm.installApk(item)

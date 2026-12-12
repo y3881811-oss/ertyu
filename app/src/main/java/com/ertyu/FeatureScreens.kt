@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 fun ContentSearchScreen(vm: MainViewModel, rootDir: java.io.File) {
     val state by vm.contentSearchState.collectAsState()
     var keyword by remember { mutableStateOf("") }
+    var showReplace by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -39,6 +40,9 @@ fun ContentSearchScreen(vm: MainViewModel, rootDir: java.io.File) {
                     }
                 },
                 actions = {
+                    TextButton(onClick = { showReplace = true }, enabled = state.results.isNotEmpty()) {
+                        Text("替换")
+                    }
                     TextButton(onClick = { vm.startContentSearch(rootDir, keyword) }) {
                         Text("搜索")
                     }
@@ -46,6 +50,38 @@ fun ContentSearchScreen(vm: MainViewModel, rootDir: java.io.File) {
             )
         }
     ) { padding ->
+        if (showReplace) {
+            var from by remember { mutableStateOf(keyword) }
+            var to by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { showReplace = false },
+                title = { Text("批量替换搜索结果") },
+                text = {
+                    Column {
+                        Text("将替换 ${state.results.size} 条结果所在文件里的内容")
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(value = from, onValueChange = { from = it },
+                            label = { Text("查找") }, modifier = Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(value = to, onValueChange = { to = it },
+                            label = { Text("替换为") }, modifier = Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(8.dp))
+                        Text("⚠️ 会直接改写文件，先写临时副本再替换；中文编码按原编码写回。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showReplace = false
+                        vm.replaceInSearchResults(from, to) {}
+                    }, enabled = from.isNotBlank()) { Text("全部替换") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showReplace = false }) { Text("取消") }
+                }
+            )
+        }
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (state.isSearching) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
