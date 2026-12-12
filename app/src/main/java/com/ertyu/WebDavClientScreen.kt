@@ -89,14 +89,12 @@ fun WebDavClientScreen(vm: MainViewModel) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
-                    @Suppress("DEPRECATION")
-                    OutlinedTextField(
-                        value = state.pass,
-                        onValueChange = { vm.setWebDavPass(it) },
+                    androidx.compose.material3.OutlinedSecureTextField(
+                        state = com.ertyu.rememberSecureField(initial = state.pass, onValueChange = { vm.setWebDavPass(it) }),
                         label = { Text("密码（可选）") },
-                        singleLine = true,
-                        visualTransformation = if (passVisible) androidx.compose.ui.text.input.VisualTransformation.None
-                        else com.ertyu.engine.PasswordMask,
+                        textObfuscationMode = if (passVisible)
+                            androidx.compose.foundation.text.input.TextObfuscationMode.Visible
+                        else androidx.compose.foundation.text.input.TextObfuscationMode.Hidden,
                         trailingIcon = {
                             TextButton(onClick = { passVisible = !passVisible }) {
                                 Text(if (passVisible) "隐藏" else "显示")

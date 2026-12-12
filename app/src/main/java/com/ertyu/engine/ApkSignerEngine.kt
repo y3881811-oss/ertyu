@@ -40,10 +40,9 @@ object ApkSignerEngine {
             }
 
             onProgress("准备签名…")
-            @Suppress("DEPRECATION")
             val signerConfig = ApkSigner.SignerConfig.Builder(
                 keyAlias,
-                key,
+                com.android.apksig.KeyConfig.Jca(key),
                 listOf(cert)
             ).build()
 
