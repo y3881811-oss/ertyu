@@ -3,9 +3,12 @@ package com.ertyu
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collect
@@ -67,7 +70,7 @@ fun rememberSyncedTextField(
     LaunchedEffect(externalValue) {
         if (externalValue != lastEmitted) {
             lastEmitted = externalValue
-            state.setTextAndPlaceCursorAtEnd(externalValue)
+            state.edit { replace(0, length, externalValue) }
         }
     }
     return state

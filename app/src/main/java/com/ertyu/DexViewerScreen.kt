@@ -274,7 +274,7 @@ private fun SmaliClassScreen(vm: MainViewModel) {
                         val smaliFieldState = androidx.compose.foundation.text.input.rememberTextFieldState(state.smaliContent)
                         androidx.compose.runtime.LaunchedEffect(state.smaliContent) {
                             if (smaliFieldState.text.toString() != state.smaliContent) {
-                                smaliFieldState.setTextAndPlaceCursorAtEnd(state.smaliContent)
+                                smaliFieldState.edit { replace(0, length, state.smaliContent) }
                             }
                         }
                         androidx.compose.foundation.text.BasicTextField(

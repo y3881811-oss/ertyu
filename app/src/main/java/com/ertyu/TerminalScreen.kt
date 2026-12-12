@@ -111,9 +111,9 @@ fun TerminalScreen(vm: MainViewModel) {
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                         imeAction = androidx.compose.ui.text.input.ImeAction.Done
                     ),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-                        onDone = { vm.executeTerminalCommand() }
-                    )
+                    onKeyboardAction = androidx.compose.foundation.text.input.KeyboardActionHandler {
+                        vm.executeTerminalCommand()
+                    }
                 )
                 if (state.isExecuting) {
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
