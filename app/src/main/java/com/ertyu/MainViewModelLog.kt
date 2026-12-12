@@ -116,7 +116,7 @@ fun MainViewModel.clearLogs() {
     }
 }
 
-fun MainViewModel.exportLogs() {
+fun MainViewModel.exportLogs(errorsOnly: Boolean = false) {
     viewModelScope.launch(Dispatchers.IO) {
         LogStateHolder.state.update { it.copy(isExporting = true) }
         try {
@@ -143,11 +143,21 @@ fun MainViewModel.exportLogs() {
                     .replace(Regex("(?i)(password|passwd|pwd|token|secret)[=:\\s]+[^\\s,;]+"), "$1=***")
             }
             ZipOutputStream(zipFile.outputStream().buffered()).use { zos ->
-                // 打包 .log 文件（含轮转副本）
+                // 打包 .log 文件（含轮转副本）；errorsOnly 时只保留 E/F 行 + 堆栈续行
                 com.ertyu.engine.LogRotation.allLogs(logDir).forEach { file ->
-                    zos.putNextEntry(ZipEntry("AppLogs/${file.name}"))
-                    zos.write(sanitize(file.readText()).toByteArray())
-                    zos.closeEntry()
+                    val content = if (errorsOnly) {
+                        file.readLines().filter { line ->
+                            line.contains(" [E] ") || line.contains(" [F] ") ||
+                                line.trimStart().startsWith("at ") ||
+                                line.trimStart().startsWith("Caused by:") ||
+                                line.trimStart().startsWith("Suppressed:")
+                        }.joinToString("\n")
+                    } else file.readText()
+                    if (content.isNotBlank()) {
+                        zos.putNextEntry(ZipEntry("AppLogs/${file.name}"))
+                        zos.write(sanitize(content).toByteArray())
+                        zos.closeEntry()
+                    }
                 }
                 // 将内存中的 Logcat 打包（按当前过滤）
                 zos.putNextEntry(ZipEntry("SystemLogcat.txt"))
@@ -187,3 +197,10 @@ fun MainViewModel.restartLogCollector() {
     showToast("日志监听已重启")
     refreshLogs()
 }
+
+fun MainViewModel.setModuleFilter(module: String?) {
+    LogStateHolder.state.update { it.copy(moduleFilter = module) }
+}
+
+fun MainViewModel.availableLogModules(): List<String> =
+    LogStateHolder.state.value.logs.map { it.module }.distinct().sorted()

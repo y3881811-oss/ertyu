@@ -57,6 +57,9 @@ fun LogViewerScreen(vm: MainViewModel) {
                     IconButton(onClick = { vm.refreshLogs() }) {
                         Icon(Icons.Default.Refresh, "刷新")
                     }
+                    IconButton(onClick = { vm.exportLogs(errorsOnly = true) }, enabled = !state.isExporting) {
+                        Icon(Icons.Default.BugReport, "仅导出错误")
+                    }
                     IconButton(onClick = { vm.exportLogs() }, enabled = !state.isExporting) {
                         // 👇 修改了图标调用
                         Icon(Icons.AutoMirrored.Filled.ExitToApp, "导出")

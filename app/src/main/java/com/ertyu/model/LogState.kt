@@ -8,6 +8,7 @@ data class LogState(
     val logcatLines: List<String> = emptyList(), // 👈 将 Logcat 按行拆分，方便 LazyColumn 渲染
     val searchQuery: String = "",
     val filterLevel: String? = null,
+    val moduleFilter: String? = null,
     val isExporting: Boolean = false,
     val isLoading: Boolean = false,
     val autoRefresh: Boolean = false,
@@ -35,6 +36,7 @@ data class LogState(
     val filteredLogs: List<LogEntry>
         get() = logs.filter {
             (filterLevel == null || it.level == filterLevel) &&
+            (moduleFilter == null || it.module == moduleFilter) &&
             (searchQuery.isEmpty() || it.message.contains(searchQuery, ignoreCase = true) || it.module.contains(searchQuery, ignoreCase = true))
         }
 }
