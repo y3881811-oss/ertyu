@@ -92,6 +92,10 @@ fun DexViewerScreen(vm: MainViewModel) {
                                 onClick = { dexListMenu = false; vm.openDexTool("xref") }
                             )
                             androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("反 R8 混淆") },
+                                onClick = { dexListMenu = false; vm.openDeobf() }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
                                 text = { Text("导出类列表") },
                                 onClick = { dexListMenu = false; vm.exportDexClassList() }
                             )

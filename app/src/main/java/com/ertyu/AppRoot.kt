@@ -166,6 +166,7 @@ fun AppRoot(vm: MainViewModel) {
     CaseConvertDialog(vm)
     TargetPickerDialog(vm)
     SmaliEditDialog(vm)
+    DeobfDialog(vm)
 
     // ================== 页面路由 ==================
     when {
