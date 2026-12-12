@@ -16,15 +16,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ertyu.engine.ItemSizeEngine
 import com.ertyu.engine.RenameHistoryStore
+import com.ertyu.model.CleanupToolsHolder
 import com.ertyu.model.EmptyCleanHolder
 import com.ertyu.model.RenameHistoryHolder
 import com.ertyu.model.TopFoldersHolder
-import kotlinx.coroutines.flow.MutableStateFlow
-
-object CleanupToolsHolder {
-    val tool = MutableStateFlow("")
-}
-
 @Composable
 fun CleanupToolsScreen(vm: MainViewModel) {
     when (CleanupToolsHolder.tool.collectAsState().value) {

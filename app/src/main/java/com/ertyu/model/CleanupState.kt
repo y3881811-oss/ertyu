@@ -24,6 +24,8 @@ data class TopFoldersState(
     val busy: Boolean = false
 )
 
+object CleanupToolsHolder { val tool = MutableStateFlow("") }
+
 object EmptyCleanHolder { val state = MutableStateFlow(EmptyCleanState()) }
 object RenameHistoryHolder { val state = MutableStateFlow(RenameHistoryState()) }
 object TopFoldersHolder { val state = MutableStateFlow(TopFoldersState()) }
