@@ -167,7 +167,7 @@ fun SettingsAdvanced(vm: MainViewModel) {
         OutlinedTextField(value = pinInput,
             onValueChange = { if (it.length <= 8) pinInput = it.filter { c -> c.isDigit() } },
             label = { Text("设置 4-8 位 PIN") }, singleLine = true,
-            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            visualTransformation = com.ertyu.engine.PasswordMask,
             modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
         Button(onClick = {

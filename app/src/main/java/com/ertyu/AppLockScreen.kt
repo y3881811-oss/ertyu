@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.update
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ertyu.engine.AppLockEngine
 import com.ertyu.model.AppLockHolder

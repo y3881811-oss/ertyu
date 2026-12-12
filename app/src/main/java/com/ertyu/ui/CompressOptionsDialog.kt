@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ertyu.MainViewModel
 import com.ertyu.model.ArchiveFormat
@@ -108,7 +107,7 @@ fun CompressOptionsDialog(vm: MainViewModel) {
                         onValueChange = { password = it },
                         label = { Text("密码（留空则不加密）") },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = com.ertyu.engine.PasswordMask,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -120,7 +119,7 @@ fun CompressOptionsDialog(vm: MainViewModel) {
                             label = { Text("确认密码") },
                             singleLine = true,
                             isError = passwordMismatch,
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = com.ertyu.engine.PasswordMask,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             modifier = Modifier.fillMaxWidth()
                         )

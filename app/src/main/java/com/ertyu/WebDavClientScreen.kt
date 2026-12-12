@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ertyu.engine.ItemSizeEngine
@@ -97,7 +96,7 @@ fun WebDavClientScreen(vm: MainViewModel) {
                         label = { Text("密码（可选）") },
                         singleLine = true,
                         visualTransformation = if (passVisible) androidx.compose.ui.text.input.VisualTransformation.None
-                        else PasswordVisualTransformation(),
+                        else com.ertyu.engine.PasswordMask,
                         trailingIcon = {
                             TextButton(onClick = { passVisible = !passVisible }) {
                                 Text(if (passVisible) "隐藏" else "显示")

@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ertyu.engine.ItemSizeEngine
@@ -151,7 +150,7 @@ fun VaultScreen(vm: MainViewModel) {
                             value = pwd, onValueChange = { pwd = it },
                             label = { Text("密码（至少 4 位）") },
                             singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = com.ertyu.engine.PasswordMask,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(8.dp))
@@ -159,7 +158,7 @@ fun VaultScreen(vm: MainViewModel) {
                             value = pwd2, onValueChange = { pwd2 = it },
                             label = { Text("确认密码") },
                             singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = com.ertyu.engine.PasswordMask,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(16.dp))
@@ -188,7 +187,7 @@ fun VaultScreen(vm: MainViewModel) {
                             singleLine = true,
                             isError = state.error != null,
                             supportingText = { state.error?.let { Text(it) } },
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = com.ertyu.engine.PasswordMask,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(16.dp))
@@ -268,21 +267,21 @@ fun VaultScreen(vm: MainViewModel) {
                     OutlinedTextField(
                         value = oldPw, onValueChange = { oldPw = it },
                         label = { Text("原密码") }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = com.ertyu.engine.PasswordMask,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = newPw, onValueChange = { newPw = it },
                         label = { Text("新密码（至少 4 位）") }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = com.ertyu.engine.PasswordMask,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = newPw2, onValueChange = { newPw2 = it },
                         label = { Text("确认新密码") }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = com.ertyu.engine.PasswordMask,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))

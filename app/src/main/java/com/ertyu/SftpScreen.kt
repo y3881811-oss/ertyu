@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ertyu.engine.ItemSizeEngine
@@ -112,7 +111,7 @@ fun SftpScreen(vm: MainViewModel) {
                         onValueChange = { password = it },
                         label = { Text("密码") },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = com.ertyu.engine.PasswordMask,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done
@@ -147,7 +146,7 @@ fun SftpScreen(vm: MainViewModel) {
                             onValueChange = { keyPassphrase = it },
                             label = { Text("私钥口令（没有就留空）") },
                             singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = com.ertyu.engine.PasswordMask,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

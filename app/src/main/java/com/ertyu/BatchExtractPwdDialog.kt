@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ertyu.model.BatchExtractPwdHolder
 
@@ -33,7 +32,7 @@ fun BatchExtractPwdDialog(vm: MainViewModel) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(value = password, onValueChange = { password = it },
                         label = { Text("解压密码") }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = com.ertyu.engine.PasswordMask,
                         modifier = Modifier.fillMaxWidth())
                 }
             }
