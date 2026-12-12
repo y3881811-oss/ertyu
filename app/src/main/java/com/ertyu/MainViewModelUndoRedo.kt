@@ -3,7 +3,8 @@ package com.ertyu
 import com.ertyu.model.UndoRedoHolder
 import kotlinx.coroutines.flow.update
 
-/** 编辑器撤销/重做栈：整段文本快照，上限 80 步，300ms 内连续输入合并 */
+/** 编辑器撤销/重做栈：整段文本快照，按字符数限额裁剪（避免大文件 OOM），300ms 内连续输入合并 */
+private const val MAX_UNDO_CHARS = 2_000_000
 private val undoStack = ArrayDeque<String>()
 private val redoStack = ArrayDeque<String>()
 private var lastText = ""
@@ -15,7 +16,7 @@ fun MainViewModel.recordEditorEdit(text: String) {
     val merge = now - lastEditMs < 300 && undoStack.isNotEmpty()
     if (!merge) {
         undoStack.addLast(lastText)
-        if (undoStack.size > 80) undoStack.removeFirst()
+        trimStack(undoStack)
     }
     redoStack.clear()
     lastText = text
@@ -37,6 +38,7 @@ fun MainViewModel.undoEditor(onText: (String) -> Unit) {
 fun MainViewModel.redoEditor(onText: (String) -> Unit) {
     if (redoStack.isEmpty()) return
     undoStack.addLast(lastText)
+    trimStack(undoStack)
     val next = redoStack.removeLast()
     lastText = next
     lastEditMs = 0L
@@ -51,6 +53,13 @@ fun MainViewModel.resetUndoRedo(initialText: String) {
     lastText = initialText
     lastEditMs = 0L
     publish()
+}
+
+private fun trimStack(stack: ArrayDeque<String>) {
+    var total = stack.sumOf { it.length }
+    while (stack.size > 1 && total > MAX_UNDO_CHARS) {
+        total -= stack.removeFirst().length
+    }
 }
 
 private fun publish() {

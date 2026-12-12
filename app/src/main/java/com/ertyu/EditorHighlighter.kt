@@ -13,7 +13,15 @@ object EditorHighlighter {
     private val COLOR_STRING = Color(0xFF008000)
     private val COLOR_COMMENT = Color(0xFF808080)
 
+    /** 超过这个长度不做语法高亮：AnnotatedString 全量复制 + 多遍正则会 OOM */
+    private const val MAX_HIGHLIGHT_LEN = 200_000
+
     fun highlight(text: String, ext: String): AnnotatedString {
+        if (text.length > MAX_HIGHLIGHT_LEN ||
+            ext !in listOf("kt", "java", "kts", "xml", "json", "gradle", "properties", "yml", "yaml")
+        ) {
+            return AnnotatedString(text)
+        }
         return buildAnnotatedString {
             append(text)
             if (ext in listOf("kt", "java", "kts", "xml", "json", "gradle", "properties", "yml", "yaml")) {
