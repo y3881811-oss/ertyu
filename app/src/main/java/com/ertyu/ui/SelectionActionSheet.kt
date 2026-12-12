@@ -1,4 +1,3 @@
-@file:Suppress("DEPRECATION")
 package com.ertyu.ui
 
 import android.content.ClipData

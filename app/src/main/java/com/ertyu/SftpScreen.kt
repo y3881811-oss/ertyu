@@ -1,4 +1,4 @@
-@file:Suppress("DEPRECATION","UNUSED_RETURN_VALUE")
+@file:Suppress("UNUSED_RETURN_VALUE")
 package com.ertyu
 
 import androidx.activity.compose.BackHandler

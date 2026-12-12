@@ -1,4 +1,3 @@
-@file:Suppress("DEPRECATION")
 package com.ertyu
 
 import android.os.Build

@@ -1,4 +1,3 @@
-@file:Suppress("DEPRECATION")
 package com.ertyu.engine
 
 import com.android.apksig.ApkSigner
