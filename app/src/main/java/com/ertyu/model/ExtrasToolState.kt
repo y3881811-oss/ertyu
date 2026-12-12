@@ -10,8 +10,8 @@ object ExtrasToolsHolder { val tool = MutableStateFlow("") }
 data class ManifestVerifyState(
     val visible: Boolean = false,
     val text: String = "",
-    val entries: List<com.ertyu.engine.ChecksumManifest.ManifestEntry> = emptyList(),
-    val results: List<Pair<com.ertyu.engine.ChecksumManifest.ManifestEntry, String>> = emptyList(),
+    val entries: List<com.ertyu.engine.ManifestEntry> = emptyList(),
+    val results: List<Pair<com.ertyu.engine.ManifestEntry, String>> = emptyList(),
     val busy: Boolean = false,
     val message: String = ""
 )
