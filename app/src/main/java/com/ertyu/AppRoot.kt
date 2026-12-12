@@ -167,6 +167,7 @@ fun AppRoot(vm: MainViewModel) {
     TargetPickerDialog(vm)
     SmaliEditDialog(vm)
     DeobfDialog(vm)
+    UtilityDialogs(vm)
 
     // ================== 页面路由 ==================
     when {

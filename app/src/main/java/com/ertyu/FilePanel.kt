@@ -377,6 +377,7 @@ fun FilePanel(
                 com.ertyu.model.TargetPickerHolder.sourceUris = items.map { it.uriString }
                 vm.openTargetPicker("move", "移动到指定文件夹")
             },
+            onLinkInfo = { item -> vm.showLinkInfo(item) },
             onColorLabel = { items -> com.ertyu.model.ColorPickerHolder.items.value = items; vm.showToast("请在弹窗里选颜色") },
             onRepairZip = { item -> vm.repairZip(item) },
             onWatermark = { items -> vm.openWatermark(items) },

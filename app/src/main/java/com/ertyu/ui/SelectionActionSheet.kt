@@ -72,6 +72,7 @@ fun SelectionActionSheet(
     onCaseConvert: ((List<FileItem>) -> Unit)? = null,
     onPickTargetCopy: ((List<FileItem>) -> Unit)? = null,
     onPickTargetMove: ((List<FileItem>) -> Unit)? = null,
+    onLinkInfo: ((FileItem) -> Unit)? = null,
     onRepairZip: ((FileItem) -> Unit)? = null,
     onWatermark: ((List<FileItem>) -> Unit)? = null,
     onBatchExtractEach: ((List<FileItem>) -> Unit)? = null,
@@ -289,6 +290,9 @@ fun SelectionActionSheet(
                     }
                     onEditPermission?.let { cb ->
                         SheetItem("修改权限 (chmod)") { cb(singleItem); onDismiss() }
+                    }
+                    onLinkInfo?.let { cb ->
+                        SheetItem("链接 / inode 信息") { cb(singleItem); onDismiss() }
                     }
                 }
                 if (isSingle && singleItem != null && !singleItem.isDirectory) {
