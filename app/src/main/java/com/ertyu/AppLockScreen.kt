@@ -28,7 +28,7 @@ fun AppLockScreen(vm: MainViewModel) {
             Spacer(Modifier.height(16.dp))
             Text("请输入应用锁 PIN", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(12.dp))
-            val pinState = androidx.compose.material3.rememberTextFieldState(pin)
+            val pinState = androidx.compose.foundation.text.input.rememberTextFieldState(pin)
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 snapshotFlow { pinState.text.toString() }.collect { v ->
                     pin = v.filter { c -> c.isDigit() }.take(8)
