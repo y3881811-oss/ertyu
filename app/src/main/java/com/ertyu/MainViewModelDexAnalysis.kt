@@ -90,7 +90,7 @@ fun MainViewModel.runDexHierarchy(type: String) {
 
 fun MainViewModel.exportDexClassList() {
     val st = DexAnalysisHolder.state.value
-    val cls = com.ertyu.model.ApkToolsState.dexViewerState.value.classes
+    val cls = com.ertyu.ApkToolsState.dexViewerState.value.classes
     if (cls.isEmpty()) return
     val dir = leftPanel.value.currentUri?.path?.let(::File) ?: run {
         showToast("左面板目录不可用")

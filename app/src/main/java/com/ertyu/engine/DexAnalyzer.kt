@@ -103,7 +103,7 @@ object DexAnalyzer {
         apk: File, dexName: String, query: String, maxHits: Int = 100
     ): Result<List<StringHit>> = withContext(Dispatchers.IO) {
         runCatching {
-            if (query.isBlank()) return@withContext emptyList<StringHit>()
+            if (query.isBlank()) return@withContext Result.success(emptyList<StringHit>())
             val dex = load(apk, dexName)
             val q = query.lowercase()
             val out = ArrayList<StringHit>()
@@ -148,7 +148,7 @@ object DexAnalyzer {
         apk: File, dexName: String, methodName: String, maxHits: Int = 100
     ): Result<List<XrefHit>> = withContext(Dispatchers.IO) {
         runCatching {
-            if (methodName.isBlank()) return@withContext emptyList<XrefHit>()
+            if (methodName.isBlank()) return@withContext Result.success(emptyList<XrefHit>())
             val dex = load(apk, dexName)
             val out = ArrayList<XrefHit>()
             val nameLower = methodName.lowercase()
