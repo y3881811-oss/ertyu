@@ -38,7 +38,12 @@ private fun MainViewModel.refreshLogsQuiet() {
         val dir = AppLogger.getLogDir()
         val newEntries = mutableListOf<com.ertyu.model.LogEntry>()
         com.ertyu.engine.LogRotation.allLogs(dir).take(7).forEach { file ->
-            val text = com.ertyu.engine.LogTailReader.readNew(file)
+            val text = if (file.name.endsWith(".gz")) {
+                // 压缩文件不支持增量，直接整份解压（体积已压缩，开销小）
+                com.ertyu.engine.LogRotation.readText(file)
+            } else {
+                com.ertyu.engine.LogTailReader.readNew(file)
+            }
             if (text.isBlank()) return@forEach
             val inFile = mutableListOf<com.ertyu.model.LogEntry>()
             val regex = Regex("^(\\d{2}:\\d{2}:\\d{2}\\.\\d{3}) \\[(\\w)\\] \\[(.*?)\\] (.*)$")
