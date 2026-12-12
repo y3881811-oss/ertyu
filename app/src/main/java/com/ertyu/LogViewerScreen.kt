@@ -283,7 +283,7 @@ private fun buildHighlighted(text: String, query: String): androidx.compose.ui.t
             addStyle(
                 androidx.compose.ui.text.SpanStyle(
                     background = Color(0xFFFFEB3B),
-                    foreground = Color.Black
+                    textForegroundStyle = androidx.compose.ui.text.style.TextForegroundStyle.from(Color.Black)
                 ),
                 idx, idx + query.length
             )
