@@ -29,6 +29,9 @@ fun LogViewerScreen(vm: MainViewModel) {
     val state by LogStateHolder.state.collectAsState()
     var showDirDialog by remember { mutableStateOf(false) }
     var inputPath by remember { mutableStateOf(AppLogger.getCustomPath() ?: "") }
+    var jumpToNextError by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
     BackHandler { vm.closeLogViewer() }
 
@@ -48,6 +51,9 @@ fun LogViewerScreen(vm: MainViewModel) {
                     IconButton(onClick = { vm.restartLogCollector() }) {
                         Icon(Icons.Default.Replay, "重启监听")
                     }
+                    IconButton(onClick = { jumpToNextError = true }) {
+                        Icon(Icons.Default.ArrowDownward, "下一个错误")
+                    }
                     IconButton(onClick = { vm.refreshLogs() }) {
                         Icon(Icons.Default.Refresh, "刷新")
                     }
@@ -55,7 +61,7 @@ fun LogViewerScreen(vm: MainViewModel) {
                         // 👇 修改了图标调用
                         Icon(Icons.AutoMirrored.Filled.ExitToApp, "导出")
                     }
-                    IconButton(onClick = { vm.clearLogs() }) {
+                    IconButton(onClick = { confirmClear = true }) {
                         Icon(Icons.Default.Delete, "清空")
                     }
                 }
@@ -90,12 +96,21 @@ fun LogViewerScreen(vm: MainViewModel) {
             // 统计条
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("E ${state.stats.errors}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
-                Text("W ${state.stats.warnings}", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
-                Text("I ${state.stats.infos}", style = MaterialTheme.typography.labelSmall)
-                Text("D ${state.stats.debugs}", style = MaterialTheme.typography.labelSmall)
+                TextButton(onClick = { vm.setLogFilter(if (state.filterLevel == "E") null else "E") }) {
+                    Text("E ${state.stats.errors}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                }
+                TextButton(onClick = { vm.setLogFilter(if (state.filterLevel == "W") null else "W") }) {
+                    Text("W ${state.stats.warnings}", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
+                }
+                TextButton(onClick = { vm.setLogFilter(if (state.filterLevel == "I") null else "I") }) {
+                    Text("I ${state.stats.infos}", style = MaterialTheme.typography.labelSmall)
+                }
+                TextButton(onClick = { vm.setLogFilter(if (state.filterLevel == "D") null else "D") }) {
+                    Text("D ${state.stats.debugs}", style = MaterialTheme.typography.labelSmall)
+                }
                 Text("${state.stats.totalBytes / 1024}KB", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterVertically))
             }
             // 开关行：自动刷新 / 详细日志 / 导出脱敏
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -120,8 +135,17 @@ fun LogViewerScreen(vm: MainViewModel) {
             }
             HorizontalDivider(Modifier.padding(top = 8.dp))
 
+            LaunchedEffect(jumpToNextError) {
+                if (jumpToNextError) {
+                    jumpToNextError = false
+                    val idx = state.filteredLogs.indexOfFirst { it.level == "E" || it.level == "F" }
+                    if (idx >= 0) listState.animateScrollToItem(idx)
+                    else vm.showToast("当前没有错误日志")
+                }
+            }
             LazyColumn(
-                Modifier.fillMaxSize(),
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -133,7 +157,7 @@ fun LogViewerScreen(vm: MainViewModel) {
                     }
                 } else {
                     items(state.filteredLogs) { log -> 
-                        LogRow(log) 
+                        LogRow(log, state.searchQuery) 
                     }
                 }
 
@@ -173,6 +197,23 @@ fun LogViewerScreen(vm: MainViewModel) {
         }
     }
 
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("清空所有日志") },
+            text = { Text("将删除全部日志文件（含轮转副本），不可恢复。确定吗？") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    vm.clearLogs()
+                }) { Text("清空", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) { Text("取消") }
+            }
+        )
+    }
+
     if (showDirDialog) {
         AlertDialog(
             onDismissRequest = { showDirDialog = false },
@@ -205,7 +246,7 @@ fun LogViewerScreen(vm: MainViewModel) {
 }
 
 @Composable
-fun LogRow(log: com.ertyu.model.LogEntry) {
+fun LogRow(log: com.ertyu.model.LogEntry, query: String = "") {
     val levelColor = when (log.level) {
         "E" -> Color(0xFFF44336)
         "W" -> Color(0xFFFF9800)
@@ -223,6 +264,30 @@ fun LogRow(log: com.ertyu.model.LogEntry) {
             Text(log.module, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.height(4.dp))
-        Text(log.message, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        Text(
+            text = buildHighlighted(log.message, query),
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+/** 搜索命中词加底色高亮 */
+private fun buildHighlighted(text: String, query: String): androidx.compose.ui.text.AnnotatedString {
+    if (query.isBlank()) return androidx.compose.ui.text.AnnotatedString(text)
+    return androidx.compose.ui.text.buildAnnotatedString {
+        append(text)
+        var from = 0
+        while (true) {
+            val idx = text.indexOf(query, from, ignoreCase = true)
+            if (idx < 0) break
+            addStyle(
+                androidx.compose.ui.text.SpanStyle(
+                    background = Color(0xFFFFEB3B),
+                    foreground = Color.Black
+                ),
+                idx, idx + query.length
+            )
+            from = idx + query.length
+        }
     }
 }
