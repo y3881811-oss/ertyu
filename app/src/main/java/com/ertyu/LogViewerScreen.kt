@@ -82,6 +82,37 @@ fun LogViewerScreen(vm: MainViewModel) {
                 FilterChip(selected = state.filterLevel == "W", onClick = { vm.setLogFilter("W") }, label = { Text("警告") })
                 FilterChip(selected = state.filterLevel == "I", onClick = { vm.setLogFilter("I") }, label = { Text("信息") })
             }
+            // 统计条
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("E ${state.stats.errors}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                Text("W ${state.stats.warnings}", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
+                Text("I ${state.stats.infos}", style = MaterialTheme.typography.labelSmall)
+                Text("D ${state.stats.debugs}", style = MaterialTheme.typography.labelSmall)
+                Text("${state.stats.totalBytes / 1024}KB", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // 开关行：自动刷新 / 详细日志 / 导出脱敏
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                FilterChip(selected = state.autoRefresh, onClick = { vm.toggleAutoRefresh(!state.autoRefresh) },
+                    label = { Text("自动刷新") })
+                FilterChip(selected = state.verboseEnabled, onClick = { vm.setVerboseLogging(!state.verboseEnabled) },
+                    label = { Text("详细日志") })
+                FilterChip(selected = state.exportRedact, onClick = { vm.setExportRedact(!state.exportRedact) },
+                    label = { Text("导出脱敏") })
+            }
+            // 日期选择
+            val dates = remember(state.logs) { vm.availableLogDates() }
+            if (dates.size > 1) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+                    FilterChip(selected = state.selectedDate == null, onClick = { vm.setLogDate(null) },
+                        label = { Text("全部日期") })
+                    dates.forEach { d ->
+                        FilterChip(selected = state.selectedDate == d, onClick = { vm.setLogDate(d) },
+                            label = { Text(d) }, modifier = Modifier.padding(end = 4.dp))
+                    }
+                }
+            }
             HorizontalDivider(Modifier.padding(top = 8.dp))
 
             LazyColumn(
@@ -101,7 +132,7 @@ fun LogViewerScreen(vm: MainViewModel) {
                     }
                 }
 
-                if (state.logcatLines.isNotEmpty()) {
+                if (state.filteredLogcatLines.isNotEmpty()) {
                     item {
                         Spacer(Modifier.height(24.dp))
                         HorizontalDivider()
@@ -116,16 +147,19 @@ fun LogViewerScreen(vm: MainViewModel) {
                         Column(
                             Modifier
                                 .fillMaxWidth()
+                                .height(300.dp)
                                 .background(Color(0xFF1E1E1E), RoundedCornerShape(8.dp))
                                 .padding(12.dp)
                         ) {
-                            state.logcatLines.forEach { line ->
-                                Text(
-                                    text = line,
-                                    color = Color(0xFFBBBBBB),
-                                    fontFamily = FontFamily.Monospace,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize()) {
+                                items(state.filteredLogcatLines) { line ->
+                                    Text(
+                                        text = line,
+                                        color = Color(0xFFBBBBBB),
+                                        fontFamily = FontFamily.Monospace,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                             }
                         }
                     }

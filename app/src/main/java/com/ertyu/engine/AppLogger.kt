@@ -97,8 +97,11 @@ object AppLogger {
 
     private fun appendRaw(dateStr: String, text: String) {
         try {
-            val logFile = File(getLogDir(), "app_$dateStr.log")
-            if (logFile.exists() && logFile.length() > MAX_FILE_BYTES) return
+            val dir = getLogDir()
+            val logFile = File(dir, "app_$dateStr.log")
+            if (logFile.exists() && logFile.length() > MAX_FILE_BYTES) {
+                LogRotation.rotate(dir)
+            }
             logFile.appendText(text)
         } catch (_: Exception) { }
     }

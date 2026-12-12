@@ -50,7 +50,7 @@ fun MainViewModel.refreshLogs() {
         val logDir = AppLogger.getLogDir()
         val allEntries = mutableListOf<LogEntry>()
         if (logDir.exists() && logDir.isDirectory) {
-            logDir.listFiles()?.sortedByDescending { it.lastModified() }?.take(7)?.forEach { file ->
+            com.ertyu.engine.LogRotation.allLogs(logDir).take(7).forEach { file ->
                 try {
                     file.forEachLine { line ->
                         val regex = Regex("^(\\d{2}:\\d{2}:\\d{2}\\.\\d{3}) \\[(\\w)\\] \\[(.*?)\\] (.*)$")
@@ -83,9 +83,16 @@ fun MainViewModel.refreshLogs() {
         withContext(Dispatchers.Main) {
             LogStateHolder.state.update { 
                 it.copy(
-                    logs = allEntries.reversed(), 
+                    logs = allEntries.reversed(),
                     logcatLines = logcatLines,
-                    isLoading = false
+                    isLoading = false,
+                    stats = com.ertyu.model.LogStats(
+                        errors = allEntries.count { it.level == "E" },
+                        warnings = allEntries.count { it.level == "W" },
+                        infos = allEntries.count { it.level == "I" },
+                        debugs = allEntries.count { it.level == "D" },
+                        totalBytes = com.ertyu.engine.LogRotation.allLogs(logDir).sumOf { it.length() }
+                    )
                 ) 
             }
         }
@@ -119,16 +126,24 @@ fun MainViewModel.exportLogs() {
             val dateStr = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(Date())
             val zipFile = File(android.os.Environment.getExternalStorageDirectory(), "EYU_Logs_$dateStr.zip")
             
+            val redact = state.exportRedact
+            fun sanitize(text: String): String {
+                if (!redact) return text
+                return text
+                    .replace(Regex("(/storage/emulated/0/)[^\\s，。]+"), "$1***")
+                    .replace(Regex("(?i)(ghp_[A-Za-z0-9]{20,})"), "***TOKEN***")
+                    .replace(Regex("(?i)(password|passwd|pwd|token|secret)[=:\\s]+[^\\s,;]+"), "$1=***")
+            }
             ZipOutputStream(zipFile.outputStream().buffered()).use { zos ->
-                // 打包 .log 文件
-                logDir.listFiles()?.forEach { file ->
+                // 打包 .log 文件（含轮转副本）
+                com.ertyu.engine.LogRotation.allLogs(logDir).forEach { file ->
                     zos.putNextEntry(ZipEntry("AppLogs/${file.name}"))
-                    file.inputStream().copyTo(zos)
+                    zos.write(sanitize(file.readText()).toByteArray())
                     zos.closeEntry()
                 }
-                // 将内存中的 Logcat 打包
+                // 将内存中的 Logcat 打包（按当前过滤）
                 zos.putNextEntry(ZipEntry("SystemLogcat.txt"))
-                zos.write(state.logcatLines.joinToString("\n").toByteArray())
+                zos.write(sanitize(state.filteredLogcatLines.joinToString("\n")).toByteArray())
                 zos.closeEntry()
             }
             
