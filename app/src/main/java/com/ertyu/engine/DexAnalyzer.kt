@@ -55,8 +55,8 @@ object DexAnalyzer {
             var strings = 0
             val classes = dex.classes
             classes.forEach { c ->
-                methods += c.methods.size
-                fields += c.fields.size
+                methods += c.methods.count()
+                fields += c.fields.count()
             }
             // 字符串常量：从所有方法的 const-string 指令里收集（去重）
             val strs = HashSet<String>()
@@ -103,7 +103,7 @@ object DexAnalyzer {
         apk: File, dexName: String, query: String, maxHits: Int = 100
     ): Result<List<StringHit>> = withContext(Dispatchers.IO) {
         runCatching {
-            if (query.isBlank()) return@withContext emptyList()
+            if (query.isBlank()) return@withContext emptyList<StringHit>()
             val dex = load(apk, dexName)
             val q = query.lowercase()
             val out = ArrayList<StringHit>()
@@ -148,11 +148,11 @@ object DexAnalyzer {
         apk: File, dexName: String, methodName: String, maxHits: Int = 100
     ): Result<List<XrefHit>> = withContext(Dispatchers.IO) {
         runCatching {
-            if (methodName.isBlank()) return@withContext emptyList()
+            if (methodName.isBlank()) return@withContext emptyList<XrefHit>()
             val dex = load(apk, dexName)
             val out = ArrayList<XrefHit>()
             val nameLower = methodName.lowercase()
-            for (c in dex.classes) {
+            outer@ for (c in dex.classes) {
                 currentCoroutineContext().ensureActive()
                 for (m: Method in c.methods) {
                     try {
@@ -165,7 +165,7 @@ object DexAnalyzer {
                                     "${m.returnType} ${m.name}(${m.parameterTypes.joinToString(",")})"
                                 )
                             )
-                            if (out.size >= maxHits) return@for
+                            if (out.size >= maxHits) break@outer
                         }
                     } catch (_: Exception) { }
                 }

@@ -2,7 +2,6 @@ package com.ertyu
 
 import androidx.lifecycle.viewModelScope
 import com.ertyu.engine.DexAnalyzer
-import com.ertyu.model.ApkToolsState
 import com.ertyu.model.DexAnalysisHolder
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
