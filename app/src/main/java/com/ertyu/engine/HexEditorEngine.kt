@@ -9,6 +9,8 @@ object HexEditorEngine {
 
     suspend fun read(file: File, limit: Int = 16 * 1024 * 1024): Result<ByteArray> = withContext(Dispatchers.IO) {
         runCatching {
+            val size = try { file.length() } catch (_: Exception) { -1L }
+            if (size > limit) throw IllegalStateException("文件超过 ${limit / 1048576}MB，暂不支持编辑")
             val all = file.readBytes()
             if (all.size > limit) throw IllegalStateException("文件超过 ${limit / 1048576}MB，暂不支持编辑")
             all

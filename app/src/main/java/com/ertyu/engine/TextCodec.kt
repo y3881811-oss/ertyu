@@ -21,9 +21,18 @@ object TextCodec {
     fun charsetOf(path: String): String =
         (charsetByPath[path] ?: StandardCharsets.UTF_8).name()
 
+    /** 超过此大小的文本不整读进内存，避免 OOM（编辑器/预览等只需前面一部分） */
+    private const val MAX_READ_BYTES = 30L * 1024 * 1024
+    const val SIZE_LIMIT_MESSAGE = "文件超过 30MB，未完整加载（防止闪退）。请用外部编辑器打开。"
+
     fun read(file: File): String? {
+        // 先看文件大小再读，避免 readBytes 直接 OOM
+        val size = try { file.length() } catch (_: Exception) { -1L }
+        if (size > MAX_READ_BYTES) return SIZE_LIMIT_MESSAGE
         val bytes = try {
             file.readBytes()
+        } catch (_: OutOfMemoryError) {
+            return SIZE_LIMIT_MESSAGE
         } catch (_: Exception) {
             return null
         }
