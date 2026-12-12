@@ -31,7 +31,7 @@ fun BatchExtractPwdDialog(vm: MainViewModel) {
                         style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     androidx.compose.material3.OutlinedSecureTextField(
-                        state = rememberSecureField(password) { password = it },
+                        state = com.ertyu.rememberSecureField(initial = password, onValueChange = { v -> password = v }),
                         label = { Text("解压密码") },
                         modifier = Modifier.fillMaxWidth())
                 }
