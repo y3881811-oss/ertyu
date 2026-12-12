@@ -106,12 +106,9 @@ fun SftpScreen(vm: MainViewModel) {
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
+                    androidx.compose.material3.OutlinedSecureTextField(
+                        state = com.ertyu.rememberSecureField(initial = password, onValueChange = { v -> password = v }),
                         label = { Text("密码") },
-                        singleLine = true,
-                        visualTransformation = com.ertyu.engine.PasswordMask,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done
@@ -141,12 +138,9 @@ fun SftpScreen(vm: MainViewModel) {
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(6.dp))
-                        OutlinedTextField(
-                            value = keyPassphrase,
-                            onValueChange = { keyPassphrase = it },
+                        androidx.compose.material3.OutlinedSecureTextField(
+                            state = com.ertyu.rememberSecureField(initial = keyPassphrase, onValueChange = { v -> keyPassphrase = v }),
                             label = { Text("私钥口令（没有就留空）") },
-                            singleLine = true,
-                            visualTransformation = com.ertyu.engine.PasswordMask,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

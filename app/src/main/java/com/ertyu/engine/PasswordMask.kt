@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION")
 package com.ertyu.engine
 
 import androidx.compose.ui.text.AnnotatedString

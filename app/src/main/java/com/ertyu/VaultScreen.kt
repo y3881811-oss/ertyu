@@ -146,19 +146,15 @@ fun VaultScreen(vm: MainViewModel) {
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(Modifier.height(16.dp))
-                        OutlinedTextField(
-                            value = pwd, onValueChange = { pwd = it },
-                            label = { Text("密码（至少 4 位）") },
-                            singleLine = true,
-                            visualTransformation = com.ertyu.engine.PasswordMask,
+                        androidx.compose.material3.OutlinedSecureTextField(
+                        state = com.ertyu.rememberSecureField(initial = pwd, onValueChange = { v -> pwd = v }),
+                        label = { Text("密码（至少 4 位）") },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = pwd2, onValueChange = { pwd2 = it },
-                            label = { Text("确认密码") },
-                            singleLine = true,
-                            visualTransformation = com.ertyu.engine.PasswordMask,
+                        androidx.compose.material3.OutlinedSecureTextField(
+                        state = com.ertyu.rememberSecureField(initial = pwd2, onValueChange = { v -> pwd2 = v }),
+                        label = { Text("确认密码") },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(16.dp))
@@ -181,13 +177,11 @@ fun VaultScreen(vm: MainViewModel) {
                         Spacer(Modifier.height(12.dp))
                         Text("输入密码解锁", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(16.dp))
-                        OutlinedTextField(
-                            value = pwd, onValueChange = { pwd = it },
+                        androidx.compose.material3.OutlinedSecureTextField(
+                            state = com.ertyu.rememberSecureField(initial = pwd, onValueChange = { v -> pwd = v }),
                             label = { Text("密码") },
-                            singleLine = true,
                             isError = state.error != null,
                             supportingText = { state.error?.let { Text(it) } },
-                            visualTransformation = com.ertyu.engine.PasswordMask,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(16.dp))
@@ -264,24 +258,21 @@ fun VaultScreen(vm: MainViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = oldPw, onValueChange = { oldPw = it },
-                        label = { Text("原密码") }, singleLine = true,
-                        visualTransformation = com.ertyu.engine.PasswordMask,
+                    androidx.compose.material3.OutlinedSecureTextField(
+                        state = com.ertyu.rememberSecureField(initial = oldPw, onValueChange = { v -> oldPw = v }),
+                        label = { Text("原密码") },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = newPw, onValueChange = { newPw = it },
-                        label = { Text("新密码（至少 4 位）") }, singleLine = true,
-                        visualTransformation = com.ertyu.engine.PasswordMask,
+                    androidx.compose.material3.OutlinedSecureTextField(
+                        state = com.ertyu.rememberSecureField(initial = newPw, onValueChange = { v -> newPw = v }),
+                        label = { Text("新密码（至少 4 位）") },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = newPw2, onValueChange = { newPw2 = it },
-                        label = { Text("确认新密码") }, singleLine = true,
-                        visualTransformation = com.ertyu.engine.PasswordMask,
+                    androidx.compose.material3.OutlinedSecureTextField(
+                        state = com.ertyu.rememberSecureField(initial = newPw2, onValueChange = { v -> newPw2 = v }),
+                        label = { Text("确认新密码") },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))

@@ -164,10 +164,11 @@ fun SettingsAdvanced(vm: MainViewModel) {
             vm.showToast("应用锁已关闭")
         }, modifier = Modifier.fillMaxWidth()) { Text("关闭应用锁") }
     } else {
-        OutlinedTextField(value = pinInput,
-            onValueChange = { if (it.length <= 8) pinInput = it.filter { c -> c.isDigit() } },
-            label = { Text("设置 4-8 位 PIN") }, singleLine = true,
-            visualTransformation = com.ertyu.engine.PasswordMask,
+        androidx.compose.material3.OutlinedSecureTextField(
+            state = com.ertyu.rememberSecureField(initial = pinInput,
+                onValueChange = { v -> pinInput = v.filter { c -> c.isDigit() }.take(8) },
+                filter = { it.filter { c -> c.isDigit() }.take(8) }),
+            label = { Text("设置 4-8 位 PIN") },
             modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
         Button(onClick = {
