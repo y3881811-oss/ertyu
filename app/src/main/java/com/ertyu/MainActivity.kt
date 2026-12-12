@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
             val keyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
             LaunchedEffect(Unit) {
-                vm.pickResult.collect { picked ->
+                com.ertyu.pickResult.collect { picked ->
                     if (picked != null) {
                         val result = Intent().apply {
                             data = picked.uri
