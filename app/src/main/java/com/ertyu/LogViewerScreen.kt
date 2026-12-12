@@ -281,10 +281,7 @@ private fun buildHighlighted(text: String, query: String): androidx.compose.ui.t
             val idx = text.indexOf(query, from, ignoreCase = true)
             if (idx < 0) break
             addStyle(
-                androidx.compose.ui.text.SpanStyle(
-                    background = Color(0xFFFFEB3B),
-                    textForegroundStyle = androidx.compose.ui.text.style.TextForegroundStyle.from(Color.Black)
-                ),
+                androidx.compose.ui.text.SpanStyle(background = Color(0xFFFFEB3B)),
                 idx, idx + query.length
             )
             from = idx + query.length
