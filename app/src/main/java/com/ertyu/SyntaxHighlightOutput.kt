@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 class SyntaxHighlightOutput(private val ext: String) : OutputTransformation {
     override fun TextFieldBuffer.transformOutput() {
         if (ext !in SUPPORTED) return
-        val text = asString()
+        val text = originalText.toString()
         if (text.length > MAX_LEN) return  // 长文本不高亮（防 OOM）
 
         COMMENT.findAll(text).forEach { addHighlight(it.range, C_COMMENT) }

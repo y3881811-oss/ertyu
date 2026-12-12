@@ -277,7 +277,7 @@ fun EditorScreen(vm: MainViewModel) {
         onJumpApplied = { line ->
             val offset = vm.lineToOffset(line)
             val safeOffset = offset.coerceIn(0, editorState.text.length)
-            editorState.edit { select(safeOffset, safeOffset) }
+            editorState.edit { selectionInChars = androidx.compose.ui.text.TextRange(safeOffset) }
             vm.updateCursorPosition(line, 1)
         }
     )
