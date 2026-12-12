@@ -6,7 +6,6 @@ import com.ertyu.engine.Deobfuscator
 import com.ertyu.engine.DexDecompiler
 import com.ertyu.engine.SmaliAssembler
 import com.ertyu.engine.ApkEditor
-import com.ertyu.model.ApkToolsState
 import com.ertyu.model.DeobfHolder
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,7 +31,7 @@ fun MainViewModel.loadMapping(text: String) {
 fun MainViewModel.applyMappingToApk() {
     val mappings = DeobfHolder.state.value.mappings
     if (mappings.isEmpty()) { showToast("请先导入 mapping.txt"); return }
-    val dstate = ApkToolsState.dexViewerState.value
+    val dstate = com.ertyu.ApkToolsState.dexViewerState.value
     val apk = File(dstate.apkPath)
     if (!apk.isFile) { showToast("没有正在编辑的 APK"); return }
     viewModelScope.launch {
@@ -86,11 +85,11 @@ fun MainViewModel.generateDeobfSuggestions() {
     viewModelScope.launch {
         DeobfHolder.state.update { it.copy(busy = true, message = "正在分析类名…") }
         val st = com.ertyu.model.DexAnalysisHolder.state.value
-        val apk = File(ApkToolsState.dexViewerState.value.apkPath)
+        val apk = File(com.ertyu.ApkToolsState.dexViewerState.value.apkPath)
         val r = DexDecompiler.listClasses(apk, st.dexName)
         r.onSuccess { names ->
             val details = names.mapNotNull { type ->
-                DexDecompiler.classDetail(apk, st.dexName, type).getOrNull()
+                com.ertyu.engine.DexAnalyzer.classDetail(apk, st.dexName, type).getOrNull()
             }
             DeobfHolder.state.update {
                 it.copy(busy = false,
@@ -108,7 +107,7 @@ fun MainViewModel.generateDeobfSuggestions() {
 fun MainViewModel.removeJunkClasses() {
     val junk = DeobfHolder.state.value.junkClasses.toSet()
     if (junk.isEmpty()) { showToast("没有可清理的空壳类"); return }
-    val dstate = ApkToolsState.dexViewerState.value
+    val dstate = com.ertyu.ApkToolsState.dexViewerState.value
     val apk = File(dstate.apkPath)
     viewModelScope.launch {
         DeobfHolder.state.update { it.copy(busy = true, message = "正在清理空壳类…") }
