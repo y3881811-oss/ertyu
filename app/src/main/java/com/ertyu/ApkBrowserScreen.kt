@@ -71,7 +71,7 @@ fun ApkBrowserScreen(vm: MainViewModel) {
         androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) {
-            val files = uris.mapNotNull { getPathFromUri(appCtx, it) }.map(::java.io.File)
+            val files = uris.mapNotNull { getPathFromUri(appCtx, it) }.map { path -> java.io.File(path) }
             vm.apkAddFiles(files, currentDir)
         }
     }
