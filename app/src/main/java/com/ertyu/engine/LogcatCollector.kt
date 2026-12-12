@@ -28,6 +28,7 @@ object LogcatCollector {
     private var collectJob: Job? = null
     private var process: java.lang.Process? = null
     private val seenLines = LinkedHashSet<String>()
+    private var seenFile: java.io.File? = null
 
     private val lineRegex = Regex(
         """^\d{2}-\d{2}\s+(\d{2}:\d{2}:\d{2}\.\d{3})\s+(\d+)\s+\d+\s+([EWF])\s+(.+?)\s*:\s?(.*)$"""
@@ -40,19 +41,26 @@ object LogcatCollector {
 
     fun start() {
         if (collectJob != null) return
+        // 加载上次已采集的行（避免应用重启后把历史 logcat 再写一遍）
+        try {
+            val ctx = com.ertyu.engine.AppLogger.appContext() ?: throw IllegalStateException("no context")
+            val f = java.io.File(ctx.cacheDir, "eyu_seen_lines.txt")
+            seenFile = f
+            if (f.isFile) f.readLines().forEach { seenLines.add(it) }
+        } catch (_: Exception) { }
         collectJob = CoroutineScope(Dispatchers.IO).launch {
             val pid = Process.myPid()
             AppLogger.sysLog("I", "logcat 监听启动 pid=$pid")
 
             // 用 tag 过滤而不是 --pid：应用重启后旧进程日志也能抓到（EYU_Log 是本应用的日志 tag）
-            val streaming = stream(listOf("/system/bin/logcat", "-v", "threadtime", "EYU_Log:*"), pid)
+            val streaming = stream(listOf("/system/bin/logcat", "-v", "threadtime", "com.ertyu:*"), pid)
             AppLogger.sysLog(
                 "I",
-                "logcat 流式结果：本应用 ${streaming.captured} 行，exit=${streaming.exit}，持续 ${streaming.ranMs}ms"
+                "logcat 流式结果：本应用其他来源 ${streaming.captured} 行，exit=${streaming.exit}，持续 ${streaming.ranMs}ms"
             )
 
             if (streaming.captured > 0 || streaming.ranMs >= 5000) {
-                AppLogger.sysLog("W", "logcat 监听结束 exit=${streaming.exit}，本应用 ${streaming.captured} 行")
+                AppLogger.sysLog("W", "logcat 监听结束 exit=${streaming.exit}，本应用其他来源 ${streaming.captured} 行")
                 collectJob = null
                 return@launch
             }
@@ -78,7 +86,7 @@ object LogcatCollector {
                 val r = dumpOnce(pid)
                 totalOwn += r.own
             }
-            AppLogger.sysLog("W", "logcat 快照轮询结束，本次共捕获本应用 $totalOwn 行")
+            AppLogger.sysLog("W", "logcat 快照轮询结束，本次共捕获本应用其他来源 $totalOwn 行")
             collectJob = null
         }
     }
@@ -128,7 +136,7 @@ object LogcatCollector {
         val pidTail = runDump(
             arrayOf(
                 "/system/bin/logcat", "-v", "threadtime",
-                "-t", TAIL_LINES.toString(), "EYU_Log:*"
+                "-t", TAIL_LINES.toString(), "com.ertyu:*"
             ),
             selfPid
         )
@@ -180,6 +188,8 @@ object LogcatCollector {
     /** 返回 true 表示这一行被记录（只记录本应用 pid 的行，并按内容去重） */
     private fun handleLine(line: String, selfPid: Int): Boolean {
         if (LogFilterUtil.isNoise(line)) return false
+        // EYU_Log 是 AppLogger 自己写的 tag，抓回来再写会造成重复；跳过
+        if (line.contains(OWN_TAG)) return false
 
         val m = lineRegex.find(line)
         if (m != null) {
@@ -209,8 +219,15 @@ object LogcatCollector {
     }
 
     private fun rememberLine(key: String): Boolean {
-        if (seenLines.size > MAX_SEEN) seenLines.clear()
-        return seenLines.add(key)
+        if (seenLines.size > MAX_SEEN) {
+            seenLines.clear()
+            try { seenFile?.writeText("") } catch (_: Exception) { }
+        }
+        val added = seenLines.add(key)
+        if (added) {
+            try { seenFile?.appendText(key + "\n") } catch (_: Exception) { }
+        }
+        return added
     }
 
     fun stop() {

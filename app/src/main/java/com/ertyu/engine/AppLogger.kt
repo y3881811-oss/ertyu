@@ -26,7 +26,12 @@ object AppLogger {
     private val ioScope = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
     private val writeLock = Mutex()
 
+    private var ctx: Context? = null
+
+    fun appContext(): Context? = ctx
+
     fun init(context: Context) {
+        ctx = context.applicationContext
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         customLogPath = prefs.getString(KEY_LOG_DIR, null)
     }

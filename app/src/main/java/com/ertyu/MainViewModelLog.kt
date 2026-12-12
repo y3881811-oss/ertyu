@@ -50,21 +50,25 @@ fun MainViewModel.refreshLogs() {
         val logDir = AppLogger.getLogDir()
         val allEntries = mutableListOf<LogEntry>()
         if (logDir.exists() && logDir.isDirectory) {
+            // allLogs 按文件修改时间倒序（新文件先），每个文件内也倒序（新日志在前）
             com.ertyu.engine.LogRotation.allLogs(logDir).take(7).forEach { file ->
+                val inFile = mutableListOf<LogEntry>()
                 try {
                     file.forEachLine { line ->
                         val regex = Regex("^(\\d{2}:\\d{2}:\\d{2}\\.\\d{3}) \\[(\\w)\\] \\[(.*?)\\] (.*)$")
                         val match = regex.find(line)
                         if (match != null) {
-                            allEntries.add(LogEntry(match.groupValues[1], match.groupValues[2], match.groupValues[3], match.groupValues[4]))
-                        } else if (line.isNotBlank() && allEntries.isNotEmpty()) {
-                            val last = allEntries.removeAt(allEntries.size - 1)
-                            allEntries.add(last.copy(message = last.message + "\n" + line))
+                            inFile.add(LogEntry(match.groupValues[1], match.groupValues[2], match.groupValues[3], match.groupValues[4]))
+                        } else if (line.isNotBlank() && inFile.isNotEmpty()) {
+                            val last = inFile.removeAt(inFile.size - 1)
+                            inFile.add(last.copy(message = last.message + "\n" + line))
                         }
                     }
                 } catch (_: Exception) { }
+                allEntries.addAll(inFile.reversed())
             }
         }
+
 
         // 2. 抓取底层系统 Logcat
         val logcatLines = mutableListOf<String>()
@@ -87,7 +91,7 @@ fun MainViewModel.refreshLogs() {
         withContext(Dispatchers.Main) {
             LogStateHolder.state.update { 
                 it.copy(
-                    logs = allEntries.reversed(),
+                    logs = allEntries,
                     logcatLines = filtered,
                     isLoading = false,
                     stats = com.ertyu.model.LogStats(
