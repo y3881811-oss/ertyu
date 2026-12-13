@@ -75,6 +75,14 @@ fun ImageViewerScreen(vm: MainViewModel) {
                                 uri = android.net.Uri.fromFile(java.io.File(p)),
                                 isDirectory = false, path = p
                             )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { androidx.compose.material3.Text("移入隐私空间") },
+                                onClick = {
+                                    showTransformMenu = false
+                                    vm.moveImageToVault(p, state.fileName)
+                                }
+                            )
+                            HorizontalDivider()
                             listOf(
                                 "向右旋转 90°" to com.ertyu.engine.ImageTransformEngine.Op.ROTATE_90,
                                 "向左旋转 90°" to com.ertyu.engine.ImageTransformEngine.Op.ROTATE_270,

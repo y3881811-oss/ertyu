@@ -74,6 +74,10 @@ fun MainViewModel.unlockVault(password: String) {
     val pending = VaultHolder.pendingItems
     VaultHolder.pendingItems = emptyList()
     if (pending.isNotEmpty()) importToVault(pending)
+    com.ertyu.model.VaultHolder.pendingImportFromText?.let { (name, content) ->
+        com.ertyu.model.VaultHolder.pendingImportFromText = null
+        doSaveEditorToVault(content, name)
+    }
 }
 
 fun MainViewModel.lockVault() {
@@ -182,4 +186,41 @@ fun MainViewModel.destroyVault() {
     VaultHolder.state.value = com.ertyu.model.VaultState(visible = true, hasPassword = false)
     showToast("隐私空间已清空（不可恢复）")
     AppLogger.i("Vault", "隐私空间已销毁")
+}
+
+/** 编辑器内容另存到隐私空间（先写临时文件再导入） */
+fun MainViewModel.saveEditorToVault(content: String, name: String) {
+    if (com.ertyu.model.VaultHolder.password.isBlank()) {
+        com.ertyu.model.VaultHolder.pendingImportFromText = name to content
+        openVault()
+        showToast("请先解锁隐私空间，解锁后自动另存")
+        return
+    }
+    doSaveEditorToVault(content, name)
+}
+
+private fun MainViewModel.doSaveEditorToVault(content: String, name: String) {
+    viewModelScope.launch {
+        val app = getApplication<android.app.Application>()
+        val tmp = java.io.File(app.cacheDir, "vault_save_${System.currentTimeMillis()}.txt")
+        try {
+            tmp.writeText(content, Charsets.UTF_8)
+            val r = com.ertyu.engine.VaultEngine.importEntry(
+                com.ertyu.model.VaultHolder.password, tmp
+            )
+            if (r.isSuccess) showToast("已另存到隐私空间：$name")
+            else showToast("另存失败：${r.exceptionOrNull()?.message}")
+        } finally {
+            tmp.delete()
+        }
+    }
+}
+
+/** 图片查看器：移入隐私空间 */
+fun MainViewModel.moveImageToVault(path: String, name: String) {
+    val item = com.ertyu.model.FileItem(
+        name, android.net.Uri.fromFile(java.io.File(path)).toString(),
+        android.net.Uri.fromFile(java.io.File(path)), false, path
+    )
+    requestImportToVault(listOf(item))
 }

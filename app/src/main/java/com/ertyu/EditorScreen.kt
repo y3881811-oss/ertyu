@@ -159,6 +159,9 @@ fun EditorScreen(vm: MainViewModel) {
                     IconButton(onClick = { vm.openTts(state.content) }) {
                         Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "朗读")
                     }
+                    IconButton(onClick = { vm.saveEditorToVault(state.content, state.fileName) }) {
+                        Icon(Icons.Default.Lock, contentDescription = "另存到隐私空间")
+                    }
                     IconButton(onClick = { vm.openEncodingSave() }) {
                         Icon(Icons.Default.Translate, contentDescription = "编码转换另存")
                     }
