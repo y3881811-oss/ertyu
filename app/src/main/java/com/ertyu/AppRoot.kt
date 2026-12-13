@@ -293,7 +293,7 @@ fun AppRoot(vm: MainViewModel) {
         // --- 新增：日志查看器 ---
         logState.visible -> {
             BackHandler { vm.closeLogViewer() }
-            LogViewerScreen(vm)
+            LogViewerScreenFixed(vm)
         }
         
         manifestState.visible -> {
