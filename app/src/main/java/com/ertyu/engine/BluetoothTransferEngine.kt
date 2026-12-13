@@ -38,9 +38,9 @@ object BluetoothTransferEngine {
             val device: BluetoothDevice = a.getRemoteDevice(address)
             val socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
             socket.connect()
-            socket.outputStream.use { out ->
-                P2pProtocol.sendFiles(out, files, onProgress)
-            }
+            val out = socket.outputStream()
+            P2pProtocol.sendFiles(out, files, onProgress)
+            runCatching { out.flush(); out.close() }
             socket.close()
             Result.success(Unit)
         } catch (e: Exception) {
@@ -59,11 +59,11 @@ object BluetoothTransferEngine {
             val server = a.listenUsingRfcommWithServiceRecord("EyuP2P", SPP_UUID)
             val socket = server.accept() ?: return@withContext Result.failure(Exception("没有设备连入"))
             server.close()
-            val path = socket.inputStream().use { input ->
-                P2pProtocol.receiveOneWithProgress(input, saveDir, onProgress)
-            }
+            val input = socket.inputStream()
+            val path = P2pProtocol.receiveOneWithProgress(input, saveDir, onProgress)
+            runCatching { input.close() }
             socket.close()
-            if (path != null) Result.success(path) else Result.failure(Exception("接收失败"))
+            if (path != null) Result.success<String>(path) else Result.failure(Exception("接收失败"))
         } catch (e: Exception) {
             Result.failure(e)
         }

@@ -47,9 +47,6 @@ fun P2pTransferScreen(vm: MainViewModel) {
             list += Manifest.permission.BLUETOOTH_SCAN
             list += Manifest.permission.BLUETOOTH_CONNECT
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            list += Manifest.permission.NEARBY_DEVICES
-        }
         list.toTypedArray()
     }
     val requestPerms = rememberLauncherForActivityResult(

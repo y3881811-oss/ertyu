@@ -20,11 +20,7 @@ suspend fun MainViewModel.applyRecycleSizeLimit(): Int = withContext(Dispatchers
     val removed = RecycleSizePurge.purge(ctx, RecycleSizePrefs.getMaxBytes(ctx))
     val items = RecycleBinManager.getItems(ctx)
     RecycleBinStateHolder.state.update {
-        it.copy(
-            items = items,
-            totalBytes = items.sumOf { i -> i.size.coerceAtLeast(0L) },
-            selected = emptySet()
-        )
+        it.copy(items = items, selected = emptySet<String>())
     }
     ItemSizeEngine.invalidate()
     removed

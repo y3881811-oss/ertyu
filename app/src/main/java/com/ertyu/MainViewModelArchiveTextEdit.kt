@@ -5,7 +5,6 @@ import com.ertyu.engine.AppLogger
 import com.ertyu.engine.ArchiveBrowser
 import com.ertyu.engine.ZipTextEditor
 import com.ertyu.model.ArchiveTextEditHolder
-import com.ertyu.model.ArchiveViewerStateHolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch

@@ -154,7 +154,7 @@ fun DrawerContentGrouped(
                 DrawerItem("局域网设备发现", Icons.Default.Wifi) { onDismiss(); vm.openLanScan() }
                 DrawerItem("蓝牙/WiFi Direct 传文件", Icons.Default.PhoneAndroid) {
                     onDismiss()
-                    val sel = vm.leftPanel.value.selectedUris.mapNotNull { it.path }.toList()
+                    val sel = vm.leftPanel.value.selectedUris.toList()
                     vm.openP2p(sel)
                 }
                 DrawerItem("局域网共享 (FTP/Web)", Icons.Default.Share) { onDismiss(); vm.openNetworkShare() }

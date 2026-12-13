@@ -30,9 +30,8 @@ object WifiDirectTransferEngine {
         WifiP2pDevice.AVAILABLE -> "可用"
         WifiP2pDevice.INVITED -> "邀请中"
         WifiP2pDevice.CONNECTED -> "已连接"
-        WifiP2pDevice.BUSY -> "忙碌"
         WifiP2pDevice.UNAVAILABLE -> "不可用"
-        else -> "未知"
+        else -> "其他"
     }
 
     fun discover(context: Context, channel: WifiP2pManager.Channel, onResult: (Boolean) -> Unit) {
@@ -50,14 +49,14 @@ object WifiDirectTransferEngine {
                 override fun onFailure(reason: Int) {
                     if (cont.isActive) cont.resume(Result.failure(Exception("连接失败，原因码 $reason")))
                 }
-            }) ?: if (cont.isActive) cont.resume(Result.failure(Exception("设备不支持 WiFi Direct")))
+            }) ?: run { if (cont.isActive) cont.resume(Result.failure(Exception("设备不支持 WiFi Direct"))) }
         }
 
     suspend fun connectionInfo(context: Context, channel: WifiP2pManager.Channel): Result<WifiP2pInfo> =
         suspendCancellableCoroutine { cont ->
             manager(context)?.requestConnectionInfo(channel) { info ->
                 if (cont.isActive) cont.resume(Result.success(info))
-            } ?: if (cont.isActive) cont.resume(Result.failure(Exception("无法获取连接信息")))
+            } ?: run { if (cont.isActive) cont.resume(Result.failure(Exception("无法获取连接信息"))) }
         }
 
     /** 组主：开服务等待客户端连入并接收一个文件 */
@@ -69,9 +68,11 @@ object WifiDirectTransferEngine {
             val server = ServerSocket(PORT)
             val socket = server.accept()
             server.close()
-            val path = socket.inputStream().use { P2pProtocol.receiveOneWithProgress(it, saveDir, onProgress) }
+            val input = socket.inputStream()
+            val path = P2pProtocol.receiveOneWithProgress(input, saveDir, onProgress)
+            runCatching { input.close() }
             socket.close()
-            if (path != null) Result.success(path) else Result.failure(Exception("接收失败"))
+            if (path != null) Result.success<String>(path) else Result.failure(Exception("接收失败"))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -86,7 +87,9 @@ object WifiDirectTransferEngine {
         try {
             val socket = Socket()
             socket.connect(InetSocketAddress(host, PORT), 8000)
-            socket.outputStream().use { P2pProtocol.sendFiles(it, files, onProgress) }
+            val out = socket.outputStream()
+            P2pProtocol.sendFiles(out, files, onProgress)
+            runCatching { out.flush(); out.close() }
             socket.close()
             Result.success(Unit)
         } catch (e: Exception) {
