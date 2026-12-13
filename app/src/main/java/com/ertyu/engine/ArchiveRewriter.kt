@@ -289,5 +289,4 @@ object ArchiveRewriter {
             while (t.nextEntry != null) n++
             n
         }
-    }
 }
