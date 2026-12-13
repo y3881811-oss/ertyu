@@ -83,7 +83,7 @@ fun TagOverviewScreen(vm: MainViewModel) {
                         Text(c.colorName, style = MaterialTheme.typography.labelSmall)
                     }
                     IconButton(onClick = { vm.removeColorFromOverview(c.path) }) {
-                        Icon(Icons.Default.Close, "移除")
+                        Icon(Icons.Filled.Close, "移除")
                     }
                 }
             }
@@ -118,7 +118,7 @@ fun TagOverviewScreen(vm: MainViewModel) {
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     IconButton(onClick = { vm.deleteNoteFromOverview(n.path) }) {
-                        Icon(Icons.Default.Delete, "删除备注")
+                        Icon(Icons.Filled.Delete, "删除备注")
                     }
                 }
             }
