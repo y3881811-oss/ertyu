@@ -50,6 +50,9 @@ fun DirCompareScreen(vm: MainViewModel) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { vm.exportCompareReport() }, enabled = state.entries.isNotEmpty()) {
+                        Icon(Icons.Default.Save, contentDescription = "导出报告")
+                    }
                     IconButton(onClick = { vm.startDirCompare() }, enabled = !busy) {
                         Icon(Icons.Default.Refresh, contentDescription = "重新对比")
                     }

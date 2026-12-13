@@ -75,6 +75,9 @@ fun SearchScreen(vm: MainViewModel) {
                             Icon(Icons.Default.Close, contentDescription = "取消")
                         }
                     } else {
+                        IconButton(onClick = { vm.exportSearchResults() }, enabled = state.results.isNotEmpty()) {
+                            Icon(Icons.Default.Save, contentDescription = "导出结果")
+                        }
                         IconButton(onClick = { vm.startSearch() }) {
                             Icon(Icons.Default.Search, contentDescription = "搜索")
                         }

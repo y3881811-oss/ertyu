@@ -115,3 +115,37 @@ fun MainViewModel.replaceInSearchResults(from: String, to: String, onDone: (Stri
         }
     }
 }
+
+fun MainViewModel.exportSearchResults() {
+    val results = _searchState.value.results
+    if (results.isEmpty()) { showToast("没有结果可导出"); return }
+    val dir = leftPanel.value.currentUri?.path?.let(::File)
+        ?: File("/storage/emulated/0")
+    viewModelScope.launch {
+        val out = File(dir, "EYU_Search_${System.currentTimeMillis()}.txt")
+        val lines = listOf("# EYU 搜索结果：${_searchState.value.query}") +
+            results.map { "${it.path}\t${it.sizeText}\t${it.lastModifiedText}" }
+        runCatching { out.writeText(lines.joinToString("\n"), Charsets.UTF_8) }
+            .onSuccess { showToast("已导出 ${results.size} 条结果") }
+            .onFailure { showToast("导出失败：${it.message}") }
+    }
+}
+
+fun MainViewModel.exportCompareReport() {
+    val state = com.ertyu.model.DirCompareHolder.state.value
+    if (state.entries.isEmpty()) { showToast("没有对比结果可导出"); return }
+    val dir = leftPanel.value.currentUri?.path?.let(::File)
+        ?: File("/storage/emulated/0")
+    viewModelScope.launch {
+        val out = File(dir, "EYU_Compare_${System.currentTimeMillis()}.csv")
+        val e = com.ertyu.engine.ReportExporter
+        val lines = listOf("类型,相对路径,左大小,右大小,左时间,右时间") +
+            state.entries.map { d ->
+                listOf(d.kind.name, d.relPath, d.leftSize.toString(), d.rightSize.toString(),
+                    d.leftTime.toString(), d.rightTime.toString()).joinToString(",") { e.csvEscape(it) }
+            }
+        runCatching { out.writeText(lines.joinToString("\n"), Charsets.UTF_8) }
+            .onSuccess { showToast("已导出 ${state.entries.size} 条差异") }
+            .onFailure { showToast("导出失败：${it.message}") }
+    }
+}
