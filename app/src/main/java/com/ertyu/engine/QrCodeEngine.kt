@@ -50,7 +50,7 @@ object QrCodeEngine {
         bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
         val source = com.google.zxing.RGBLuminanceSource(w, h, pixels)
         val binarizer = com.google.zxing.common.HybridBinarizer(source)
-        val bitmap = com.google.zxing.common.BinaryBitmap(binarizer)
+        val bitmap = com.google.zxing.BinaryBitmap(binarizer)
         com.google.zxing.MultiFormatReader().decode(bitmap).text
     } catch (_: Exception) {
         null
