@@ -1,6 +1,6 @@
 package com.ertyu.engine
 
-import android.media.Image
+import androidx.camera.core.ImageProxy
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
@@ -11,7 +11,7 @@ import com.google.zxing.common.HybridBinarizer
  * 直接从 Y 平面构造 ZXing 亮度源，避免 Bitmap 转换开销。
  */
 object QrYuvDecoder {
-    fun decode(image: Image): String? {
+    fun decode(image: ImageProxy): String? {
         if (image.format != android.graphics.ImageFormat.YUV_420_888 || image.planes.isEmpty()) return null
         val yPlane = image.planes[0]
         val width = yPlane.rowStride
@@ -20,8 +20,7 @@ object QrYuvDecoder {
         val data = ByteArray(width * height)
         buffer.rewind()
         for (row in 0 until height) {
-            val offset = row * yPlane.rowStride
-            buffer.position(offset)
+            buffer.position(row * yPlane.rowStride)
             buffer.get(data, row * width, width)
         }
         return try {

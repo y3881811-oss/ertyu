@@ -22,6 +22,7 @@ import com.ertyu.model.HiddenExtHolder
 import com.ertyu.model.LanScanHolder
 import com.ertyu.model.LogStateHolder
 import com.ertyu.model.SftpHolder
+import com.ertyu.model.FtpHolder
 import com.ertyu.model.SafeModeHolder
 import com.ertyu.model.SpaceAnalyzerHolder
 import com.ertyu.model.AppLockHolder
