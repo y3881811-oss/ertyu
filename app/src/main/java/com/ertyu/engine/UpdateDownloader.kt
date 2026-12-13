@@ -88,6 +88,8 @@ object UpdateDownloader {
                 AppLogger.i("Update", "多线程下载：${ItemSizeEngine.format(p.total)}，$SEGMENTS 线程")
                 try {
                     multiDownload(url, dest, p.total, onProgress)
+                } catch (e: UpdateCancelledException) {
+                    throw e   // 用户取消，不退回单线程
                 } catch (e: Exception) {
                     // 分片不可用（服务器忽略 Range 等）→ 清掉分片，退回单线程
                     AppLogger.e("Update", "多线程失败，改单线程", e)
@@ -121,10 +123,10 @@ object UpdateDownloader {
 
         fun report() {
             val done = sizes.sum()
-            val percent = if (total > 0) ((done * 100) / total).toInt() else -1
+            val percent = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else -1
             if (percent != lastPercent) {
                 lastPercent = percent
-                onProgress(done, total)
+                onProgress(done.coerceAtMost(total), total)
             }
         }
 
@@ -159,7 +161,7 @@ object UpdateDownloader {
                                 FileOutputStream(segFile, true).use { out ->
                                     val buf = ByteArray(64 * 1024)
                                     while (true) {
-                                        while (UpdatePause.paused) delay(150)
+                                        UpdatePause.checkOrPause()
                                         val n = input.read(buf)
                                         if (n < 0) break
                                         out.write(buf, 0, n)
@@ -170,6 +172,7 @@ object UpdateDownloader {
                             }
                             conn.disconnect()
                         } catch (e: Exception) {
+                            if (e is UpdateCancelledException) throw e
                             attempt++
                             AppLogger.e("Update", "分片 $i 第 $attempt 次失败", e)
                             if (attempt >= MAX_RETRY) throw e
@@ -236,14 +239,12 @@ object UpdateDownloader {
                 FileOutputStream(part, resumed).use { out ->
                     val buf = ByteArray(64 * 1024)
                     while (true) {
-                        while (UpdatePause.paused) {
-                            Thread.sleep(150)
-                        }
+                        UpdatePause.checkOrPause()
                         val n = input.read(buf)
                         if (n < 0) break
                         out.write(buf, 0, n)
                         done += n
-                        val percent = if (total > 0) ((done * 100) / total).toInt() else -1
+                        val percent = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else -1
                         if (percent != lastPercent) {
                             lastPercent = percent
                             onProgress(done, total)
@@ -274,8 +275,19 @@ object UpdateDownloader {
     }
 }
 
-/** 下载暂停开关（由界面上「暂停/继续」控制） */
+/** 用户取消下载 */
+class UpdateCancelledException : Exception("下载已取消")
+
+/** 下载暂停/取消开关（由界面上「暂停/继续/取消」控制） */
 object UpdatePause {
     @Volatile
     var paused: Boolean = false
+    @Volatile
+    var cancelled: Boolean = false
+
+    /** 在下载循环里调用：被取消则抛异常，被暂停则阻塞等待（取消时立即退出等待） */
+    fun checkOrPause() {
+        while (paused && !cancelled) Thread.sleep(100)
+        if (cancelled) throw UpdateCancelledException()
+    }
 }

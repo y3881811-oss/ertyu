@@ -42,6 +42,7 @@ fun MainViewModel.startUpdateDownload(url: String) {
 
     AppLogger.i("Update", "开始下载更新: $url")
     com.ertyu.engine.UpdatePause.paused = false
+    com.ertyu.engine.UpdatePause.cancelled = false
     UpdateDownloadHolder.state.value = UpdateDownloadState(visible = true, phase = "连接中…")
     val taskId = TaskCenter.start("更新 ${fileName}", "更新", null)
 
@@ -66,17 +67,26 @@ fun MainViewModel.startUpdateDownload(url: String) {
             // 2) 下载
             UpdateDownloadHolder.state.update { it.copy(phase = "下载中…") }
             val dl = UpdateDownloader.download(url, dest) { done, total ->
+                if (com.ertyu.engine.UpdatePause.cancelled) return@download
+                val safeDone = done.coerceAtMost(total)
                 UpdateDownloadHolder.state.update {
                     it.copy(
                         phase = "下载中…",
-                        downloaded = done,
+                        downloaded = safeDone,
                         total = total,
-                        percent = if (total > 0) ((done * 100) / total).toInt() else 0
+                        percent = if (total > 0) ((safeDone * 100) / total).toInt().coerceIn(0, 100) else 0
                     )
                 }
             }
             if (dl.isFailure) {
-                fail(dl.exceptionOrNull()?.message ?: "下载失败")
+                val ex = dl.exceptionOrNull()
+                if (ex is com.ertyu.engine.UpdateCancelledException) {
+                    AppLogger.i("Update", "用户取消下载")
+                    TaskCenter.finish(taskId, false, "已取消")
+                    UpdateDownloadHolder.state.update { it.copy(phase = "已取消", error = null) }
+                } else {
+                    fail(ex?.message ?: "下载失败")
+                }
                 return@launch
             }
             AppLogger.i("Update", "下载完成: ${dest.name}（${ItemSizeEngine.format(dest.length())}）")
@@ -105,6 +115,14 @@ fun MainViewModel.startUpdateDownload(url: String) {
                 return@launch
             }
 
+            // 4.5) 安装前最后确认未被取消（防止阻塞 IO 把取消漏掉后仍触发安装）
+            if (com.ertyu.engine.UpdatePause.cancelled) {
+                AppLogger.i("Update", "安装前检测到取消，不触发安装")
+                TaskCenter.finish(taskId, false, "已取消")
+                UpdateDownloadHolder.state.update { it.copy(phase = "已取消", error = null) }
+                return@launch
+            }
+
             // 5) 触发安装（先记下目标版本，下次启动判断是否真的装上了）
             UpdateDownloadHolder.state.update { it.copy(phase = "启动安装…") }
             val targetCode = com.ertyu.engine.PendingInstall.apkVersionCode(app, dest)
@@ -119,6 +137,10 @@ fun MainViewModel.startUpdateDownload(url: String) {
             AppLogger.i("Update", "已触发安装: ${dest.name}")
             TaskCenter.finish(taskId, true, "已启动安装")
             UpdateDownloadHolder.state.update { it.copy(phase = "已启动安装", done = true, percent = 100) }
+        } catch (e: com.ertyu.engine.UpdateCancelledException) {
+            AppLogger.i("Update", "用户取消下载")
+            TaskCenter.finish(taskId, false, "已取消")
+            UpdateDownloadHolder.state.update { it.copy(phase = "已取消", error = null) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             UpdateDownloadHolder.state.update { it.copy(phase = "已取消") }
             throw e
@@ -131,6 +153,8 @@ fun MainViewModel.startUpdateDownload(url: String) {
 }
 
 fun MainViewModel.cancelUpdateDownload() {
+    com.ertyu.engine.UpdatePause.cancelled = true
+    com.ertyu.engine.UpdatePause.paused = false
     UpdateJobs.job?.cancel()
     UpdateJobs.job = null
     UpdateDownloadHolder.state.update { it.copy(phase = "已取消", done = true) }
@@ -148,6 +172,8 @@ fun MainViewModel.toggleUpdatePause() {
 }
 
 fun MainViewModel.dismissUpdateDownload() {
+    com.ertyu.engine.UpdatePause.cancelled = true
+    com.ertyu.engine.UpdatePause.paused = false
     UpdateJobs.job?.cancel()
     UpdateJobs.job = null
     UpdateDownloadHolder.state.value = UpdateDownloadState()
