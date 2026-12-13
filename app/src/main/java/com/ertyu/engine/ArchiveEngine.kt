@@ -54,7 +54,12 @@ object ArchiveEngine {
                 ArchiveFormat.BZ2 -> BZip2CompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".bz2"))) }
                 ArchiveFormat.XZ -> XZCompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".xz"))) }
                 ArchiveFormat.ZST -> ZstdCompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".zst"))) }
-                ArchiveFormat.SEVEN_Z -> extract7z(archiveFile, targetDir, canonicalTarget, onProgress)
+                ArchiveFormat.SEVEN_Z -> {
+                    if (!password.isNullOrEmpty()) {
+                        return@withContext Encrypted7zReader.extract(archiveFile, targetDir, password, onProgress)
+                    }
+                    extract7z(archiveFile, targetDir, canonicalTarget, onProgress)
+                }
                 ArchiveFormat.RAR -> extractRar(archiveFile, targetDir, canonicalTarget)
             }
             Result.success(Unit)
