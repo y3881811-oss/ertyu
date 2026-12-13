@@ -38,7 +38,7 @@ fun MainScreen(vm: MainViewModel) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            DrawerContent(vm = vm) {
+            DrawerContentGrouped(vm = vm) {
                 scope.launch { drawerState.close() }
             }
         }
