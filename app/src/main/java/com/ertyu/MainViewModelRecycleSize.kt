@@ -16,7 +16,7 @@ fun MainViewModel.setRecycleMaxBytes(bytes: Long) {
 }
 
 suspend fun MainViewModel.applyRecycleSizeLimit(): Int = withContext(Dispatchers.IO) {
-    val ctx = getApplication()
+    val ctx = getApplication<android.app.Application>()
     val removed = RecycleSizePurge.purge(ctx, RecycleSizePrefs.getMaxBytes(ctx))
     val items = RecycleBinManager.getItems(ctx)
     RecycleBinStateHolder.state.update {

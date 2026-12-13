@@ -68,9 +68,9 @@ object WifiDirectTransferEngine {
             val server = ServerSocket(PORT)
             val socket = server.accept()
             server.close()
-            val input = socket.inputStream()
+            val input = socket.getInputStream()
             val path = P2pProtocol.receiveOneWithProgress(input, saveDir, onProgress)
-            runCatching { input.close() }
+            try { input.close() } catch (_: Exception) {}
             socket.close()
             if (path != null) Result.success<String>(path) else Result.failure(Exception("接收失败"))
         } catch (e: Exception) {
@@ -87,9 +87,9 @@ object WifiDirectTransferEngine {
         try {
             val socket = Socket()
             socket.connect(InetSocketAddress(host, PORT), 8000)
-            val out = socket.outputStream()
+            val out = socket.getOutputStream()
             P2pProtocol.sendFiles(out, files, onProgress)
-            runCatching { out.flush(); out.close() }
+            try { out.flush(); out.close() } catch (_: Exception) {}
             socket.close()
             Result.success(Unit)
         } catch (e: Exception) {
