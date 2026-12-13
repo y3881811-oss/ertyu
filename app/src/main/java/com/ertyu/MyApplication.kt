@@ -35,6 +35,7 @@ class MyApplication : Application() {
         com.ertyu.engine.EditorAutoSavePrefs.init(this)
         com.ertyu.engine.SwipeNavPrefs.init(this)
         com.ertyu.engine.NaturalSortPrefs.init(this)
+        com.ertyu.engine.SizeUnitPrefs.init(this)
         com.ertyu.engine.NoteStore.init(this)
         com.ertyu.engine.RecentFilesStore.init(this)
         com.ertyu.engine.FolderTemplateStore.init(this)

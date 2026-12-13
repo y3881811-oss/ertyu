@@ -137,14 +137,5 @@ object ItemSizeEngine {
             result
         }
 
-    fun format(bytes: Long): String {
-        if (bytes < 1024) return "$bytes B"
-        val kb = bytes / 1024.0
-        if (kb < 1024) return String.format(Locale.ROOT, "%.1f KB", kb)
-        val mb = kb / 1024.0
-        if (mb < 1024) return String.format(Locale.ROOT, "%.1f MB", mb)
-        val gb = mb / 1024.0
-        if (gb < 1024) return String.format(Locale.ROOT, "%.2f GB", gb)
-        return String.format(Locale.ROOT, "%.2f TB", gb / 1024.0)
-    }
+    fun format(bytes: Long): String = SizeUnitPrefs.format(bytes)
 }

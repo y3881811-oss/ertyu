@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ertyu.model.PanelMode
@@ -38,6 +39,8 @@ import com.ertyu.model.PanelMode
 @Composable
 fun SettingsScreen(vm: MainViewModel) {
     val settings by vm.settingsState.collectAsState()
+    val decimalUnits by com.ertyu.engine.SizeUnitPrefs.decimal.collectAsState()
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -94,6 +97,16 @@ fun SettingsScreen(vm: MainViewModel) {
                     Text("删除文件时默认移入回收站，防止误删", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = settings.useRecycleBin, onCheckedChange = { vm.setUseRecycleBin(it) })
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("文件大小用十进制单位", style = MaterialTheme.typography.bodyLarge)
+                    Text("关闭：1024 进制 KB/MB；开启：1000 进制 kB/MB", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = decimalUnits, onCheckedChange = {
+                    com.ertyu.engine.SizeUnitPrefs.set(context, it)
+                })
             }
 
             Spacer(Modifier.height(16.dp)); HorizontalDivider()
