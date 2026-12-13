@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -263,6 +264,10 @@ fun DrawerContent(
             DrawerItem("链接下载", Icons.Default.Download) {
                 onDismiss()
                 vm.openUrlDownload()
+            }
+            DrawerItem("标签与备注", Icons.Default.Label) {
+                onDismiss()
+                vm.openTagOverview()
             }
             DrawerItem("存储读写测速", Icons.Default.Speed) {
                 onDismiss()

@@ -34,6 +34,7 @@ import com.ertyu.model.BackupHolder
 import com.ertyu.model.PdfHolder
 import com.ertyu.model.ClipboardHistoryHolder
 import com.ertyu.model.CleanupToolsHolder
+import com.ertyu.model.TagOverviewHolder
 import com.ertyu.model.DexAnalysisHolder
 import com.ertyu.model.ExtrasToolsHolder
 import com.ertyu.model.TreemapHolder
@@ -100,6 +101,7 @@ fun AppRoot(vm: MainViewModel) {
     val backupState by BackupHolder.state.collectAsState()
     val extrasTool by ExtrasToolsHolder.tool.collectAsState()
     val cleanupTool by CleanupToolsHolder.tool.collectAsState()
+    val tagOverview by TagOverviewHolder.state.collectAsState()
     val dexTool by DexAnalysisHolder.state.collectAsState()
     val clipHistoryVisible by ClipboardHistoryHolder.visible.collectAsState()
     val pdfState by PdfHolder.state.collectAsState()
@@ -336,6 +338,10 @@ fun AppRoot(vm: MainViewModel) {
         dexTool.tool.isNotBlank() -> {
             BackHandler { vm.closeDexTool() }
             DexAnalysisScreen(vm)
+        }
+        tagOverview.visible -> {
+            BackHandler { vm.closeTagOverview() }
+            TagOverviewScreen(vm)
         }
         cleanupTool.isNotBlank() -> {
             BackHandler { CleanupToolsHolder.tool.value = "" }
