@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 
-fun MainViewModel.openArchiveViewer(isLeft: Boolean, item: FileItem) {
+fun MainViewModel.openArchiveViewer(isLeft: Boolean, item: FileItem, password: String? = null) {
     val path = item.uri.path ?: run {
         _toast.value = "无效路径"
         return
@@ -24,22 +24,46 @@ fun MainViewModel.openArchiveViewer(isLeft: Boolean, item: FileItem) {
         archiveName = item.name,
         sourceIsLeft = isLeft,
         currentDir = "",
-        isLoading = true
+        isLoading = true,
+        needsPassword = false,
+        archivePassword = password,
+        error = null
     )
     viewModelScope.launch {
-        val result = ArchiveBrowser.list(File(path))
+        val result = ArchiveBrowser.list(File(path), password)
         result.onSuccess { entries ->
             AppLogger.i("Archive", "读取压缩包成功，共 ${entries.size} 个条目")
             ArchiveViewerStateHolder.state.update {
-                it.copy(isLoading = false, entries = entries)
+                it.copy(isLoading = false, entries = entries, needsPassword = false, error = null)
             }
         }.onFailure { e ->
             AppLogger.e("Archive", "读取压缩包失败: ${item.name}", e)
-            ArchiveViewerStateHolder.state.update {
-                it.copy(isLoading = false, error = e.message ?: "读取失败")
+            if (e.message == "PASSWORD_REQUIRED") {
+                ArchiveViewerStateHolder.state.update {
+                    it.copy(isLoading = false, needsPassword = true, error = null)
+                }
+            } else {
+                ArchiveViewerStateHolder.state.update {
+                    it.copy(isLoading = false, error = e.message ?: "读取失败")
+                }
             }
         }
     }
+}
+
+/** 浏览时输密码后重试 */
+fun MainViewModel.submitArchivePassword(password: String) {
+    val s = ArchiveViewerStateHolder.state.value
+    if (s.archivePath.isEmpty()) return
+    val file = java.io.File(s.archivePath)
+    val item = com.ertyu.model.FileItem(
+        name = s.archiveName,
+        uriString = file.absolutePath,
+        uri = android.net.Uri.fromFile(file),
+        isDirectory = false,
+        path = file.absolutePath
+    )
+    openArchiveViewer(s.sourceIsLeft, item, password)
 }
 
 fun MainViewModel.closeArchiveViewer() {
@@ -77,7 +101,8 @@ fun MainViewModel.extractArchiveEntry(entry: ArchiveEntry) {
             archiveFile = File(s.archivePath),
             entryPath = entry.path,
             entryName = entry.name,
-            targetDir = targetDir
+            targetDir = targetDir,
+            password = s.archivePassword
         )
         result.onSuccess { out ->
             AppLogger.i("Archive", "提取成功: ${out.name}")
@@ -85,7 +110,7 @@ fun MainViewModel.extractArchiveEntry(entry: ArchiveEntry) {
             refresh(s.sourceIsLeft)
         }.onFailure { e ->
             AppLogger.e("Archive", "提取失败: ${entry.name}", e)
-            _toast.value = "提取失败：${e.message}"
+            _toast.value = if (e.message == "PASSWORD_REQUIRED") "密码错误，请重新打开压缩包输入密码" else "提取失败：${e.message}"
         }
     }
 }
@@ -110,6 +135,7 @@ fun MainViewModel.extractAllFromViewer(
         val result = ArchiveEngine.extract(
             archiveFile = archiveFile,
             targetDir = finalTargetDir,
+            password = state.archivePassword,
             onProgress = { current, total ->
                 _fileTransferState.update { it.copy(copiedBytes = current.toLong(), totalBytes = total.toLong()) }
             }

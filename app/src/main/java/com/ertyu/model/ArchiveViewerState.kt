@@ -9,6 +9,8 @@ data class ArchiveViewerState(
     val entries: List<ArchiveEntry> = emptyList(),
     val filter: String = "",
     val isLoading: Boolean = false,
+    val needsPassword: Boolean = false,
+    val archivePassword: String? = null,
     val error: String? = null
 ) {
     // 过滤根据当前层级 + 搜索词计算

@@ -14,7 +14,7 @@ import java.io.File
 
 private fun MainViewModel.reloadArchiveViewer(archivePath: String) {
     viewModelScope.launch {
-        val result = ArchiveBrowser.list(File(archivePath))
+        val result = ArchiveBrowser.list(File(archivePath), ArchiveViewerStateHolder.state.value.archivePassword)
         result.onSuccess { list ->
             ArchiveViewerStateHolder.state.update {
                 it.copy(entries = list, isLoading = false, error = null)

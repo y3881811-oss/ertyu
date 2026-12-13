@@ -19,7 +19,7 @@ import java.util.zip.ZipFile
 
 object ArchiveBrowser {
 
-    suspend fun list(archiveFile: File): Result<List<ArchiveEntry>> =
+    suspend fun list(archiveFile: File, password: String? = null): Result<List<ArchiveEntry>> =
         withContext(Dispatchers.IO) {
             runCatching {
                 if (!archiveFile.exists()) {
@@ -28,7 +28,7 @@ object ArchiveBrowser {
                 val format = ArchiveFormat.detect(archiveFile.name)
                     ?: throw IllegalArgumentException("不支持的格式")
                 when (format) {
-                    ArchiveFormat.ZIP -> listZip(archiveFile)
+                    ArchiveFormat.ZIP -> listZip(archiveFile, password)
                     ArchiveFormat.TAR -> listTar(archiveFile, null)
                     ArchiveFormat.TAR_GZ -> listTar(archiveFile, "gz")
                     ArchiveFormat.TAR_BZ2 -> listTar(archiveFile, "bz2")
@@ -38,15 +38,19 @@ object ArchiveBrowser {
                     ArchiveFormat.BZ2 -> listSingle(archiveFile, ".bz2")
                     ArchiveFormat.XZ -> listSingle(archiveFile, ".xz")
                     ArchiveFormat.ZST -> listSingle(archiveFile, ".zst")
-                    ArchiveFormat.SEVEN_Z -> list7z(archiveFile)
+                    ArchiveFormat.SEVEN_Z -> list7z(archiveFile, password)
                     ArchiveFormat.RAR -> listRar(archiveFile)
                 }
+            }.recoverCatching { e ->
+                if (ArchivePasswordHint.isPasswordError(e)) throw IllegalStateException("PASSWORD_REQUIRED")
+                throw e
             }
         }
 
-    private fun listZip(file: File): List<ArchiveEntry> {
+    private fun listZip(file: File, password: String?): List<ArchiveEntry> {
         val result = ArrayList<ArchiveEntry>()
         ZipFile(file).use { zip ->
+            if (!password.isNullOrEmpty()) zip.setPassword(password.toCharArray())
             val entries = zip.entries()
             while (entries.hasMoreElements()) {
                 val e = entries.nextElement()
@@ -128,9 +132,11 @@ object ArchiveBrowser {
         )
     }
 
-    private fun list7z(file: File): List<ArchiveEntry> {
+    private fun list7z(file: File, password: String?): List<ArchiveEntry> {
         val result = ArrayList<ArchiveEntry>()
-        SevenZFile.builder().setFile(file).get().use { sz ->
+        val builder = SevenZFile.builder().setFile(file)
+        if (!password.isNullOrEmpty()) builder.setPassword(password.toCharArray())
+        builder.get().use { sz ->
             var entry = sz.nextEntry
             while (entry != null) {
                 val path = entry.name
@@ -193,7 +199,8 @@ object ArchiveBrowser {
         archiveFile: File,
         entryPath: String,
         entryName: String,
-        targetDir: File
+        targetDir: File,
+        password: String? = null
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
             if (!targetDir.exists()) targetDir.mkdirs()
@@ -202,7 +209,7 @@ object ArchiveBrowser {
             val outFile = File(targetDir, entryName)
 
             when (format) {
-                ArchiveFormat.ZIP -> extractZipEntry(archiveFile, entryPath, outFile)
+                ArchiveFormat.ZIP -> extractZipEntry(archiveFile, entryPath, outFile, password)
                 ArchiveFormat.TAR -> extractTarEntry(archiveFile, null, entryPath, outFile)
                 ArchiveFormat.TAR_GZ -> extractTarEntry(archiveFile, "gz", entryPath, outFile)
                 ArchiveFormat.TAR_BZ2 -> extractTarEntry(archiveFile, "bz2", entryPath, outFile)
@@ -212,15 +219,19 @@ object ArchiveBrowser {
                 ArchiveFormat.BZ2 -> extractSingle(archiveFile, "bz2", outFile)
                 ArchiveFormat.XZ -> extractSingle(archiveFile, "xz", outFile)
                 ArchiveFormat.ZST -> extractSingle(archiveFile, "zst", outFile)
-                ArchiveFormat.SEVEN_Z -> extract7zEntry(archiveFile, entryPath, outFile)
+                ArchiveFormat.SEVEN_Z -> extract7zEntry(archiveFile, entryPath, outFile, password)
                 ArchiveFormat.RAR -> extractRarEntry(archiveFile, entryPath, outFile)
             }
             outFile
+        }.recoverCatching { e ->
+            if (ArchivePasswordHint.isPasswordError(e)) throw IllegalStateException("PASSWORD_REQUIRED")
+            throw e
         }
     }
 
-    private fun extractZipEntry(archiveFile: File, entryPath: String, outFile: File) {
+    private fun extractZipEntry(archiveFile: File, entryPath: String, outFile: File, password: String?) {
         ZipFile(archiveFile).use { zip ->
+            if (!password.isNullOrEmpty()) zip.setPassword(password.toCharArray())
             val e = zip.getEntry(entryPath) ?: throw IllegalArgumentException("找不到：$entryPath")
             outFile.parentFile?.mkdirs()
             zip.getInputStream(e).use { input ->
@@ -259,8 +270,10 @@ object ArchiveBrowser {
         }
     }
 
-    private fun extract7zEntry(archiveFile: File, entryPath: String, outFile: File) {
-        SevenZFile.builder().setFile(archiveFile).get().use { sz ->
+    private fun extract7zEntry(archiveFile: File, entryPath: String, outFile: File, password: String?) {
+        val builder = SevenZFile.builder().setFile(archiveFile)
+        if (!password.isNullOrEmpty()) builder.setPassword(password.toCharArray())
+        builder.get().use { sz ->
             var entry = sz.nextEntry
             val buf = ByteArray(64 * 1024)
             while (entry != null) {

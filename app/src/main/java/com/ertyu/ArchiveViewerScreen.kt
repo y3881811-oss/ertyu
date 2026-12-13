@@ -141,6 +141,35 @@ fun ArchiveViewerScreen(vm: MainViewModel) {
         }
     }
 
+    // 加密压缩包：需要密码
+    var archivePwdInput by remember { mutableStateOf("") }
+    if (state.needsPassword) {
+        AlertDialog(
+            onDismissRequest = { vm.closeArchiveViewer() },
+            title = { Text("压缩包已加密") },
+            text = {
+                Column {
+                    Text("请输入密码以查看 ${state.archiveName}")
+                    Spacer(Modifier.height(8.dp))
+                    androidx.compose.material3.OutlinedSecureTextField(
+                        state = com.ertyu.rememberSecureField(initial = archivePwdInput, onValueChange = { archivePwdInput = it }),
+                        label = { Text("密码") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.submitArchivePassword(archivePwdInput) }, enabled = archivePwdInput.isNotEmpty()) {
+                    Text("确定")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { vm.closeArchiveViewer() }) { Text("取消") }
+            }
+        )
+    }
+
     // 提取单个文件的弹窗
     actionTarget?.let { entry ->
         AlertDialog(
