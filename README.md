@@ -12,6 +12,7 @@
 - **双面板**：横屏/平板自动双面板，竖屏单面板，可手动切换
 - **多标签页**：左右面板各自维护独立标签；编辑器也支持多标签
 - **视图切换**：列表 / 网格；**按类型分组显示**（图片/视频/音频/文档/压缩包/安装包/文件夹/其他，带吸顶标题）
+- **抽屉按功能类型分组折叠**：侧边栏分为 存储位置 / 网络与远程 / 系统工具 / 文件管理 / 清理与分析 / 安全与隐私 / 同步与备份 / 显示与手势 / 其他，默认全收起，点分组标题展开
 - **排序与过滤**：名称、大小、时间、类型排序；**自然排序**（`file2` 排在 `file10` 前）；隐藏文件、按扩展名隐藏、只看星标
 - **路径记忆**：按目录记住滚动位置，返回时自动恢复
 - **星标 / 书签**：文件星标、只看星标、目录书签与最近访问
@@ -91,6 +92,14 @@ Release 构建需要在 `app/build.gradle.kts` 或环境变量中配置签名信
 构建该二进制的 NDK 打包仓库：<https://github.com/y3881811-oss/android-ndk-arm64>
 7-Zip 组件遵循其原有 LGPL 许可。
 
+### 应用图标
+
+启动图标为青绿色文件夹 + 白色 EYU 镂空字，采用 Android 自适应图标（前景层 + 背景色 + mask），
+兼容新旧启动器。资源位于 `app/src/main/res/mipmap-*`，颜色定义于 `values/ic_launcher_colors.xml`。
+
+图标基于开源文件夹造型（Tabler Icons，MIT / Material Design Icons，Apache-2.0）用代码原创重绘，
+字体为 DejaVu Sans Bold；均可商用与再分发。详见 `app/src/main/LAUNCHER_ICON_LICENSE.txt`。
+
 ---
 
 ## 项目结构
@@ -100,7 +109,8 @@ app/src/main/java/com/ertyu/
 ├── MainActivity.kt / AppRoot.kt / MainScreen.kt   # 入口与全屏页面路由
 ├── MainViewModel.kt + MainViewModel*.kt           # ViewModel 扩展文件（按功能拆分）
 ├── FilePanel.kt / FilePanelRow.kt / FilePanelToolbar.kt / FileActionDock.kt
-├── DrawerContent.kt                               # 抽屉入口
+├── DrawerContent.kt / DrawerContentGrouped.kt     # 抽屉入口 / 按类型分组折叠版
+├── LogViewerScreen.kt / LogViewerScreenFixed.kt   # 日志查看器 / 紧凑布局修复版
 ├── ui/                                            # 选择操作面板、各类对话框
 ├── engine/                                        # 存储引擎、压缩包、加密、网络、分析等
 │   └── audio/                                     # 播放服务与均衡器
@@ -109,7 +119,7 @@ app/src/main/java/com/ertyu/
 ```
 
 架构约定：
-- 新增功能优先**新建文件**，尽量不修改已有文件
+- 新增功能优先**新建文件**，尽量不修改已有文件；旧文件需要大改时，复制为 `*Fixed.kt` 后再把调用处改一行
 - ViewModel 功能用 `fun MainViewModel.xxx()` 扩展文件拆分
 - 页面状态用全局 `object XxxHolder { val state = MutableStateFlow(...) }`
 - 全屏页面在 `AppRoot.kt` 的 `when` 链中分支（新页面放在 `else -> MainScreen(vm)` 之前）
