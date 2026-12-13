@@ -154,7 +154,6 @@ fun ArchiveViewerScreen(vm: MainViewModel) {
                     androidx.compose.material3.OutlinedSecureTextField(
                         state = com.ertyu.rememberSecureField(initial = archivePwdInput, onValueChange = { archivePwdInput = it }),
                         label = { Text("密码") },
-                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
