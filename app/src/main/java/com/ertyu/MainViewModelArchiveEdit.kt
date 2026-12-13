@@ -3,7 +3,7 @@ package com.ertyu
 import androidx.lifecycle.viewModelScope
 import com.ertyu.engine.AppLogger
 import com.ertyu.engine.ArchiveBrowser
-import com.ertyu.engine.ArchiveEditor
+import com.ertyu.engine.ArchiveRewriter
 import com.ertyu.model.ArchiveEntry
 import com.ertyu.model.ArchiveViewerState
 import kotlinx.coroutines.Dispatchers
@@ -30,13 +30,13 @@ private fun MainViewModel.reloadArchiveViewer(archivePath: String) {
 fun MainViewModel.archiveDeleteEntry(entry: ArchiveEntry) {
     val state = ArchiveViewerStateHolder.state.value
     val archive = File(state.archivePath)
-    if (!ArchiveEditor.supports(archive)) {
-        showToast("目前只支持 ZIP 包内删除")
+    if (!ArchiveRewriter.supports(archive)) {
+        showToast("该格式不支持包内删除")
         return
     }
     viewModelScope.launch {
         ArchiveViewerStateHolder.state.update { it.copy(isLoading = true) }
-        val r = ArchiveEditor.rewrite(archive, remove = setOf(entry.path))
+        val r = ArchiveRewriter.rewrite(archive, remove = setOf(entry.path))
         r.onSuccess { count ->
             AppLogger.i("ArchiveEdit", "删除条目 ${entry.path}，剩余 $count 条")
             showToast("已删除：${entry.name}")
@@ -56,8 +56,8 @@ fun MainViewModel.archiveRenameEntry(entry: ArchiveEntry, newName: String) {
         showToast("名字不能为空")
         return
     }
-    if (!ArchiveEditor.supports(archive)) {
-        showToast("目前只支持 ZIP 包内重命名")
+    if (!ArchiveRewriter.supports(archive)) {
+        showToast("该格式不支持包内重命名")
         return
     }
     val oldPath = entry.path
@@ -65,7 +65,7 @@ fun MainViewModel.archiveRenameEntry(entry: ArchiveEntry, newName: String) {
     val newPath = if (parent.isEmpty()) clean else "$parent/$clean"
     viewModelScope.launch {
         ArchiveViewerStateHolder.state.update { it.copy(isLoading = true) }
-        val r = ArchiveEditor.rewrite(archive, rename = mapOf(oldPath to newPath))
+        val r = ArchiveRewriter.rewrite(archive, rename = mapOf(oldPath to newPath))
         r.onSuccess {
             AppLogger.i("ArchiveEdit", "重命名 $oldPath -> $newPath")
             showToast("已重命名为：$clean")
@@ -82,8 +82,8 @@ fun MainViewModel.archiveAddFiles(uris: List<android.net.Uri>) {
     if (uris.isEmpty()) return
     val state = ArchiveViewerStateHolder.state.value
     val archive = File(state.archivePath)
-    if (!ArchiveEditor.supports(archive)) {
-        showToast("目前只支持往 ZIP 里添加文件")
+    if (!ArchiveRewriter.supports(archive)) {
+        showToast("该格式不支持往包内添加文件")
         return
     }
     val dir = state.currentDir
@@ -102,7 +102,7 @@ fun MainViewModel.archiveAddFiles(uris: List<android.net.Uri>) {
                     staged.add(tmp to "$dir$name")
                 }
             }
-            val r = ArchiveEditor.rewrite(archive, add = staged)
+            val r = ArchiveRewriter.rewrite(archive, add = staged)
             r.onSuccess {
                 AppLogger.i("ArchiveEdit", "添加 ${staged.size} 个文件到 ${archive.name}")
                 showToast("已添加 ${staged.size} 个文件")
