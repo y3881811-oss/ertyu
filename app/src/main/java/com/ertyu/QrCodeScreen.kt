@@ -13,6 +13,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -27,6 +30,14 @@ import kotlinx.coroutines.flow.update
 fun QrCodeScreen(vm: MainViewModel) {
     val context = LocalContext.current
     val state by com.ertyu.model.QrCodeHolder.state.collectAsState()
+    var realtime by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var camDenied by androidx.compose.runtime.remember { mutableStateOf(false) }
+
+    val requestCamera = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) realtime = true else camDenied = true
+    }
 
     val pickImage = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -131,17 +142,65 @@ fun QrCodeScreen(vm: MainViewModel) {
                     }
                 }
             } else {
-                Text(
-                    "从相册选择一张包含二维码的图片，自动识别内容。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = { pickImage.launch("image/*") },
-                    enabled = !state.busy,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(if (state.busy) "识别中…" else "选择二维码图片") }
+                if (realtime) {
+                    Text(
+                        "把二维码对准镜头，识别后会自动回填结果。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(300.dp)
+                    ) {
+                        QrCameraPreview(
+                            onDecoded = { text ->
+                                realtime = false
+                                vm.setQrScanResult(text)
+                            },
+                            onError = { err ->
+                                realtime = false
+                                vm.setQrMessage(err)
+                            }
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = { realtime = false },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("关闭相机") }
+                } else {
+                    Text(
+                        "实时扫码或从相册选择一张含二维码的图片。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    if (camDenied) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "相机权限被拒绝，可改用相册识别。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { requestCamera.launch(android.Manifest.permission.CAMERA) },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("实时扫码") }
+                        OutlinedButton(
+                            onClick = { pickImage.launch("image/*") },
+                            enabled = !state.busy,
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (state.busy) "识别中…" else "从相册识别") }
+                    }
+                }
 
                 if (state.scanResult.isNotBlank()) {
                     Spacer(Modifier.height(20.dp))
@@ -165,6 +224,11 @@ fun QrCodeScreen(vm: MainViewModel) {
                                     }
                                 }) { Text("去生成") }
                             }
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { requestCamera.launch(android.Manifest.permission.CAMERA) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("重新扫描") }
                         }
                     }
                 }

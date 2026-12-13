@@ -417,6 +417,15 @@ fun FilePanel(
                 com.ertyu.model.TargetPickerHolder.sourceUris = items.map { it.uriString }
                 vm.openTargetPicker("copy", "复制到指定文件夹")
             },
+            onPickTargetCopyMulti = { items ->
+                vm.openMultiTargetCopy(items.map { it.uriString })
+            },
+            onLockItems = { items ->
+                vm.requestSetFileLock(items.mapNotNull { it.uri.path })
+            },
+            onUnlockItems = { items ->
+                vm.requestRemoveFileLock(items.mapNotNull { it.uri.path })
+            },
             onPickTargetMove = { items ->
                 com.ertyu.model.TargetPickerHolder.sourceUris = items.map { it.uriString }
                 vm.openTargetPicker("move", "移动到指定文件夹")
@@ -473,10 +482,17 @@ private fun handleItemClick(
     isLeft: Boolean,
     item: com.ertyu.model.FileItem,
     state: com.ertyu.model.PanelState,
-    vm: MainViewModel
+    vm: MainViewModel,
+    alreadyUnlocked: Boolean = false
 ) {
     if (state.isSelectionMode) {
         vm.handleSelectionClick(isLeft, item)
+        return
+    }
+    // 文件/文件夹锁：未解锁则先弹密码框，验证成功后重新进入本函数
+    val lockPath = item.uri.path
+    if (!alreadyUnlocked && lockPath != null && vm.isFileLocked(lockPath)) {
+        vm.requestFileUnlock(lockPath) { handleItemClick(isLeft, item, state, vm, alreadyUnlocked = true) }
         return
     }
     if (item.isDirectory) {

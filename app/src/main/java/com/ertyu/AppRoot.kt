@@ -108,6 +108,7 @@ fun AppRoot(vm: MainViewModel) {
     val dirCompareState by DirCompareHolder.state.collectAsState()
     val batchChecksumState by BatchChecksumHolder.state.collectAsState()
     val sftpState by SftpHolder.state.collectAsState()
+    val ftpState by FtpHolder.state.collectAsState()
     val batchInstallState by BatchInstallHolder.state.collectAsState()
     val lanScanState by LanScanHolder.state.collectAsState()
     val taskCenterVisible by TaskCenterHolder.visible.collectAsState()
@@ -167,6 +168,8 @@ fun AppRoot(vm: MainViewModel) {
     BatchTimeDialog(vm)
     CaseConvertDialog(vm)
     TargetPickerDialog(vm)
+    MultiTargetCopyDialog(vm)
+    FileLockDialog(vm)
     SmaliEditDialog(vm)
     DeobfDialog(vm)
     UtilityDialogs(vm)
@@ -318,6 +321,10 @@ fun AppRoot(vm: MainViewModel) {
         sftpState.visible -> {
             BackHandler { vm.closeSftp() }
             SftpScreen(vm)
+        }
+        ftpState.visible -> {
+            BackHandler { vm.closeFtp() }
+            FtpScreen(vm)
         }
         batchChecksumState.visible -> {
             BackHandler { vm.closeBatchChecksum() }

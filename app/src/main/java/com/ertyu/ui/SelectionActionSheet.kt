@@ -71,6 +71,9 @@ fun SelectionActionSheet(
     onBatchTime: ((List<FileItem>) -> Unit)? = null,
     onCaseConvert: ((List<FileItem>) -> Unit)? = null,
     onPickTargetCopy: ((List<FileItem>) -> Unit)? = null,
+    onPickTargetCopyMulti: ((List<FileItem>) -> Unit)? = null,
+    onLockItems: ((List<FileItem>) -> Unit)? = null,
+    onUnlockItems: ((List<FileItem>) -> Unit)? = null,
     onPickTargetMove: ((List<FileItem>) -> Unit)? = null,
     onLinkInfo: ((FileItem) -> Unit)? = null,
     onRepairZip: ((FileItem) -> Unit)? = null,
@@ -188,6 +191,15 @@ fun SelectionActionSheet(
             SheetItem("直接移动到对侧") { onMoveToOther(); onDismiss() }
             onPickTargetCopy?.let { cb ->
                 SheetItem("复制到指定文件夹…") { cb(selectedItems); onDismiss() }
+            }
+            onPickTargetCopyMulti?.let { cb ->
+                SheetItem("批量复制到多个目标…") { cb(selectedItems); onDismiss() }
+            }
+            onLockItems?.let { cb ->
+                SheetItem("锁定（设密码）") { cb(selectedItems); onDismiss() }
+            }
+            onUnlockItems?.let { cb ->
+                SheetItem("解除锁定") { cb(selectedItems); onDismiss() }
             }
             onPickTargetMove?.let { cb ->
                 SheetItem("移动到指定文件夹…") { cb(selectedItems); onDismiss() }

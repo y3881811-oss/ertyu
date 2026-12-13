@@ -125,6 +125,12 @@ dependencies {
     implementation(libs.ftpserver.core)
     implementation(libs.smbj)
     implementation(libs.jsch)
+    implementation(libs.commons.net)
+
+    // 实时扫码 (CameraX)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
 
     // 权限管理
     implementation(libs.shizuku.api)

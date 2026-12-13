@@ -149,6 +149,7 @@ fun DrawerContentGrouped(
             DrawerGroup("网络与远程", Icons.Default.Cloud) {
                 DrawerItem("连接 SMB 共享", Icons.Default.Storage) { onDismiss(); vm.openSmbDialog() }
                 DrawerItem("连接 SFTP 服务器", Icons.Default.Cloud) { onDismiss(); vm.openSftp() }
+                DrawerItem("连接 FTP 服务器", Icons.Default.Cloud) { onDismiss(); vm.openFtp() }
                 DrawerItem("连接 WebDAV", Icons.Default.Cloud) { onDismiss(); vm.openWebDavClient() }
                 DrawerItem("局域网设备发现", Icons.Default.Wifi) { onDismiss(); vm.openLanScan() }
                 DrawerItem("局域网共享 (FTP/Web)", Icons.Default.Share) { onDismiss(); vm.openNetworkShare() }

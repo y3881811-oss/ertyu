@@ -1,0 +1,222 @@
+@file:Suppress("UNUSED_RETURN_VALUE")
+package com.ertyu
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.ertyu.engine.ItemSizeEngine
+import com.ertyu.engine.RemoteEntry
+import com.ertyu.model.FtpHolder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** FTP 客户端界面（独立新文件），仿 SftpScreen */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FtpScreen(vm: MainViewModel) {
+    val state by FtpHolder.state.collectAsState()
+    val panel by vm.leftPanel.collectAsState()
+
+    var host by remember { mutableStateOf(state.host) }
+    var port by remember { mutableStateOf(state.port.toString()) }
+    var user by remember { mutableStateOf(state.user) }
+    var password by remember { mutableStateOf("") }
+    var pendingDownload by remember { mutableStateOf<RemoteEntry?>(null) }
+    var showDisconnectConfirm by remember { mutableStateOf(false) }
+
+    val selectedUploadCount = panel.items.count {
+        panel.selectedUris.contains(it.uriString) && !it.isDirectory
+    }
+
+    fun requestClose() {
+        if (state.connected || state.busyText.isNotEmpty()) showDisconnectConfirm = true else vm.closeFtp()
+    }
+    BackHandler { requestClose() }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (state.connected) "FTP  ${state.user}@${state.host}" else "FTP 连接") },
+                navigationIcon = {
+                    IconButton(onClick = { requestClose() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                },
+                actions = {
+                    if (state.connected) {
+                        TextButton(onClick = { vm.ftpRefresh() }, enabled = !state.loading) { Text("刷新") }
+                        TextButton(onClick = { vm.ftpUploadSelected() }, enabled = selectedUploadCount > 0) {
+                            Text("上传($selectedUploadCount)")
+                        }
+                        TextButton(onClick = { showDisconnectConfirm = true }) { Text("断开") }
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (!state.connected) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    OutlinedTextField(
+                        value = host, onValueChange = { host = it },
+                        label = { Text("主机 / IP") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row {
+                        OutlinedTextField(
+                            value = port, onValueChange = { port = it.filter { c -> c.isDigit() }.take(5) },
+                            label = { Text("端口") }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.width(110.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedTextField(
+                            value = user, onValueChange = { user = it },
+                            label = { Text("用户名（匿名留空）") }, singleLine = true, modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedSecureTextField(
+                        state = com.ertyu.rememberSecureField(initial = password, onValueChange = { password = it }),
+                        label = { Text("密码") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            vm.ftpConnect(host.trim(), port.toIntOrNull() ?: 21, user.trim(), password)
+                        },
+                        enabled = !state.connecting && host.isNotBlank(), modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (state.connecting) "连接中…" else "连接") }
+                    if (state.connecting) {
+                        Spacer(Modifier.height(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "说明：默认被动模式、二进制传输；密码只用于本次连接不会保存。请仅在信任的网络使用。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        state.path, style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                    )
+                    if (state.path != "/") TextButton(onClick = { vm.ftpGoUp() }) { Text("上一级") }
+                }
+                if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Box(Modifier.weight(1f)) {
+                    if (state.entries.isEmpty() && !state.loading) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("空目录", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else {
+                        LazyColumn(Modifier.fillMaxSize()) {
+                            items(state.entries, key = { it.path }) { entry ->
+                                FtpRemoteRow(entry = entry) {
+                                    if (entry.isDir) vm.ftpOpen(entry.path) else pendingDownload = entry
+                                }
+                                HorizontalDivider()
+                            }
+                        }
+                    }
+                }
+                if (state.busyText.isNotEmpty()) {
+                    Surface(tonalElevation = 4.dp) {
+                        Text(state.busyText, style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.fillMaxWidth().padding(12.dp))
+                    }
+                }
+            }
+            state.error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
+        }
+    }
+
+    pendingDownload?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pendingDownload = null },
+            title = { Text("下载文件") },
+            text = {
+                Column {
+                    Text(entry.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(6.dp))
+                    Text("大小 ${ItemSizeEngine.format(entry.size)}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
+                    Text("下载到左面板当前目录；同名会自动改名，不会覆盖。", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = { TextButton(onClick = { pendingDownload = null; vm.ftpDownload(entry) }) { Text("下载") } },
+            dismissButton = { TextButton(onClick = { pendingDownload = null }) { Text("取消") } }
+        )
+    }
+
+    if (showDisconnectConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDisconnectConfirm = false },
+            title = { Text(if (state.busyText.isNotEmpty()) "正在传输" else "断开连接") },
+            text = { Text(if (state.busyText.isNotEmpty()) "有文件正在传输，断开会导致传输不完整。确定断开吗？" else "确定要断开 FTP 连接吗？") },
+            confirmButton = {
+                TextButton(onClick = { showDisconnectConfirm = false; vm.closeFtp() }) {
+                    Text("断开", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { showDisconnectConfirm = false }) { Text("取消") } }
+        )
+    }
+}
+
+@Composable
+private fun FtpRemoteRow(entry: RemoteEntry, onClick: () -> Unit) {
+    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            if (entry.isDir) Icons.Default.Folder else Icons.AutoMirrored.Filled.InsertDriveFile,
+            contentDescription = null,
+            tint = if (entry.isDir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(entry.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = buildString {
+                    if (!entry.isDir) append(ItemSizeEngine.format(entry.size)).append(" · ")
+                    if (entry.modified > 0) append(dateFormat.format(Date(entry.modified)))
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

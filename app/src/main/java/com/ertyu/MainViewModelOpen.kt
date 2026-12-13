@@ -34,6 +34,7 @@ fun MainViewModel.openFile(item: FileItem) {
         ext in TEXT_FILE_EXTS -> openInEditor(item)
         ext in IMAGE_FILE_EXTS -> openInImageViewer(item)
         ext == "pdf" -> openPdf(item)
+        com.ertyu.engine.OfficeDocExts.isOfficeDoc(item.name) -> showOpenWith(item)
     }
 }
 
