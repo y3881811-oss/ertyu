@@ -48,6 +48,7 @@ object ArchiveBrowser {
         }
 
     private fun listZip(file: File, password: String?): List<ArchiveEntry> {
+        if (!password.isNullOrEmpty()) return Zip4jBrowser.list(file, password)
         val result = ArrayList<ArchiveEntry>()
         ZipFile(file).use { zip ->
             val entries = zip.entries()
@@ -229,6 +230,10 @@ object ArchiveBrowser {
     }
 
     private fun extractZipEntry(archiveFile: File, entryPath: String, outFile: File, password: String?) {
+        if (!password.isNullOrEmpty()) {
+            Zip4jBrowser.extractEntry(archiveFile, entryPath, outFile, password)
+            return
+        }
         ZipFile(archiveFile).use { zip ->
             val e = zip.getEntry(entryPath) ?: throw IllegalArgumentException("找不到：$entryPath")
             outFile.parentFile?.mkdirs()

@@ -36,7 +36,7 @@ fun MainViewModel.archiveDeleteEntry(entry: ArchiveEntry) {
     }
     viewModelScope.launch {
         ArchiveViewerStateHolder.state.update { it.copy(isLoading = true) }
-        val r = ArchiveRewriter.rewrite(archive, remove = setOf(entry.path))
+        val r = ArchiveRewriter.rewrite(archive, remove = setOf(entry.path), password = state.archivePassword)
         r.onSuccess { count ->
             AppLogger.i("ArchiveEdit", "删除条目 ${entry.path}，剩余 $count 条")
             showToast("已删除：${entry.name}")
@@ -65,7 +65,7 @@ fun MainViewModel.archiveRenameEntry(entry: ArchiveEntry, newName: String) {
     val newPath = if (parent.isEmpty()) clean else "$parent/$clean"
     viewModelScope.launch {
         ArchiveViewerStateHolder.state.update { it.copy(isLoading = true) }
-        val r = ArchiveRewriter.rewrite(archive, rename = mapOf(oldPath to newPath))
+        val r = ArchiveRewriter.rewrite(archive, rename = mapOf(oldPath to newPath), password = state.archivePassword)
         r.onSuccess {
             AppLogger.i("ArchiveEdit", "重命名 $oldPath -> $newPath")
             showToast("已重命名为：$clean")
@@ -102,7 +102,7 @@ fun MainViewModel.archiveAddFiles(uris: List<android.net.Uri>) {
                     staged.add(tmp to "$dir$name")
                 }
             }
-            val r = ArchiveRewriter.rewrite(archive, add = staged)
+            val r = ArchiveRewriter.rewrite(archive, add = staged, password = state.archivePassword)
             r.onSuccess {
                 AppLogger.i("ArchiveEdit", "添加 ${staged.size} 个文件到 ${archive.name}")
                 showToast("已添加 ${staged.size} 个文件")

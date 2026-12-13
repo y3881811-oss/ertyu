@@ -47,6 +47,7 @@ object ArchiveRewriter {
         remove: Set<String> = emptySet(),
         rename: Map<String, String> = emptyMap(),
         add: List<Pair<File, String>> = emptyList(),
+        password: String? = null,
         onProgress: suspend (done: Int, total: Int) -> Unit = { _, _ -> }
     ): Result<Int> = withContext(Dispatchers.IO) {
         if (!supports(archive)) {
@@ -64,11 +65,13 @@ object ArchiveRewriter {
         try {
             val written = when (format) {
                 ArchiveFormat.ZIP -> {
-                    val r = ArchiveEditor.rewrite(archive, remove, rename, add, onProgress)
-                    if (r.isFailure) return@withContext r
-                    r.getOrThrow()
+                    // 两个 ZIP 编辑器都自行校验并原子替换原包，直接返回结果
+                    if (!password.isNullOrEmpty()) {
+                        return@withContext EncryptedZipEditor.rewrite(archive, password, remove, rename, add, onProgress)
+                    }
+                    return@withContext ArchiveEditor.rewrite(archive, remove, rename, add, onProgress)
                 }
-                ArchiveFormat.SEVEN_Z -> rewrite7z(archive, tmp, remove, rename, add, onProgress)
+                ArchiveFormat.SEVEN_Z -> rewrite7z(archive, tmp, remove, rename, add, password, onProgress)
                 ArchiveFormat.TAR -> rewriteTar(archive, tmp, null, remove, rename, add, onProgress)
                 ArchiveFormat.TAR_GZ -> rewriteTar(archive, tmp, "gz", remove, rename, add, onProgress)
                 ArchiveFormat.TAR_BZ2 -> rewriteTar(archive, tmp, "bz2", remove, rename, add, onProgress)
@@ -120,9 +123,13 @@ object ArchiveRewriter {
         remove: Set<String>,
         rename: Map<String, String>,
         add: List<Pair<File, String>>,
+        password: String?,
         onProgress: suspend (Int, Int) -> Unit
     ): Int {
-        val total = SevenZFile.builder().setFile(archive).get().use { sz ->
+        fun open() = SevenZFile.builder().setFile(archive).apply {
+            if (!password.isNullOrEmpty()) setPassword(password.toCharArray())
+        }.get()
+        val total = open().use { sz ->
             var n = 0
             while (sz.nextEntry != null) n++
             n
@@ -131,7 +138,7 @@ object ArchiveRewriter {
         var written = 0
         var processed = 0
         SevenZOutputFile(tmp).use { out ->
-            SevenZFile.builder().setFile(archive).get().use { sz ->
+            open().use { sz ->
                 var entry = sz.nextEntry
                 val buf = ByteArray(BUF)
                 while (entry != null) {
