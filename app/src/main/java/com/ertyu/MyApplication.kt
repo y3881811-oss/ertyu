@@ -33,6 +33,7 @@ class MyApplication : Application() {
         com.ertyu.engine.RenameHistoryStore.init(this)
         com.ertyu.engine.ClipboardHistory.init(this)
         com.ertyu.engine.EditorAutoSavePrefs.init(this)
+        com.ertyu.engine.SwipeNavPrefs.init(this)
         com.ertyu.engine.NaturalSortPrefs.init(this)
         com.ertyu.engine.NoteStore.init(this)
         com.ertyu.engine.RecentFilesStore.init(this)

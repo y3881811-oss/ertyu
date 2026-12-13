@@ -316,9 +316,30 @@ fun FilePanel(
                     )
                 }
                 else -> {
+                    val swipeNav by com.ertyu.engine.SwipeNavPrefs.enabled.collectAsState()
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (swipeNav && !state.isSelectionMode) Modifier.pointerInput(isLeft) {
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        var totalX = 0f
+                                        var totalY = 0f
+                                        do {
+                                            val event = awaitPointerEvent()
+                                            val change = event.changes.firstOrNull() ?: break
+                                            totalX += change.position.x - (change.previousPosition?.x ?: change.position.x)
+                                            totalY += change.position.y - (change.previousPosition?.y ?: change.position.y)
+                                        } while (event.changes.any { it.pressed })
+                                        if (kotlin.math.abs(totalX) > 150f && kotlin.math.abs(totalX) > kotlin.math.abs(totalY) * 1.5f) {
+                                            if (totalX > 0f) vm.goUp(isLeft)
+                                            else shownItems.firstOrNull { it.isDirectory }?.let { vm.openDirectory(isLeft, it.uri) }
+                                        }
+                                    }
+                                } else Modifier
+                            ),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 80.dp)
                     ) {
                         items(items = shownItems, key = { it.uriString }, contentType = { "file_list" }) { item ->

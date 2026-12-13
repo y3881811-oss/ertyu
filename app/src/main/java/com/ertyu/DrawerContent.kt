@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Label
+import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -91,6 +92,7 @@ fun DrawerContent(
     val context = androidx.compose.ui.platform.LocalContext.current
     val groupOn by com.ertyu.engine.GroupPrefs.enabled.collectAsState()
     val dateGroupOn by com.ertyu.engine.DateGroupPrefs.enabled.collectAsState()
+    val swipeNavOn by com.ertyu.engine.SwipeNavPrefs.enabled.collectAsState()
     val onlyStarredOn by com.ertyu.engine.FileTagStore.onlyStarred.collectAsState()
     val syncScrollOn by com.ertyu.model.SyncScrollState.enabled.collectAsState()
     val volumes = remember { StorageScanner.scanAll() }
@@ -264,6 +266,12 @@ fun DrawerContent(
             DrawerItem("链接下载", Icons.Default.Download) {
                 onDismiss()
                 vm.openUrlDownload()
+            }
+            DrawerItem(if (swipeNavOn) "滑动手势：开" else "滑动手势：关", Icons.Default.Swipe) {
+                onDismiss()
+                val next = !swipeNavOn
+                com.ertyu.engine.SwipeNavPrefs.setEnabled(context, next)
+                vm.showToast(if (next) "已开启滑动导航（右滑返回/左滑进入）" else "已关闭滑动导航")
             }
             DrawerItem("标签与备注", Icons.Default.Label) {
                 onDismiss()
