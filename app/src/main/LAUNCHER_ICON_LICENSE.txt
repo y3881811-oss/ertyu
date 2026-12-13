@@ -1,0 +1,9 @@
+EYU文件管理器 启动图标说明
+================================
+设计：基于开源文件夹造型（参考 Tabler Icons / Material Design Icons 的 folder 图形），
+用代码重绘并加入 EYU 字样与青绿色系配色。
+
+Tabler Icons — MIT License, Copyright (c) 2020-2026 Paweł Kuna
+Material Design Icons — Apache License 2.0, Copyright Google Inc.
+两者均允许商用与再分发。本图标为原创重绘，未直接复制第三方素材文件。
+字体：DejaVu Sans Bold（Bitstream Vera / DejaVu 字体许可，可商用）。
