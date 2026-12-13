@@ -168,7 +168,14 @@ object ArchiveRewriter {
                     size = file.length()
                 }
                 out.putArchiveEntry(oe)
-                BufferedInputStream(file.inputStream()).use { it.copyTo(out, BUF) }
+                BufferedInputStream(file.inputStream()).use { input ->
+                    val buf = ByteArray(BUF)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                    }
+                }
                 out.closeArchiveEntry()
                 written++
                 processed++
@@ -282,3 +289,5 @@ object ArchiveRewriter {
             while (t.nextEntry != null) n++
             n
         }
+    }
+}
