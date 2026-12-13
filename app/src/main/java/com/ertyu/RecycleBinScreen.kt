@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ertyu.engine.ItemSizeEngine
 import com.ertyu.model.RecycleBinItem
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -38,6 +39,9 @@ fun RecycleBinScreen(vm: MainViewModel) {
     var confirmRestoreSelected by remember { mutableStateOf(false) }
     var showAutoPurge by remember { mutableStateOf(false) }
     var autoDays by remember { mutableStateOf(com.ertyu.engine.RecyclePrefs.autoPurgeDays(vm.getApplication())) }
+    var showSizeLimit by remember { mutableStateOf(false) }
+    var sizeResult by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     BackHandler {
         if (state.selected.isNotEmpty()) vm.clearRecycleSelection() else vm.closeRecycleBin()
@@ -79,6 +83,13 @@ fun RecycleBinScreen(vm: MainViewModel) {
                                 DropdownMenuItem(
                                     text = { Text("清理 90 天前的条目") },
                                     onClick = { showMenu = false; confirmPurge = 90 }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        val max = vm.recycleMaxBytes()
+                                        Text(if (max > 0) "容量上限：${ItemSizeEngine.format(max)}" else "容量上限：关闭")
+                                    },
+                                    onClick = { showMenu = false; showSizeLimit = true }
                                 )
                                 HorizontalDivider()
                                 DropdownMenuItem(
@@ -286,6 +297,48 @@ fun RecycleBinScreen(vm: MainViewModel) {
             },
             confirmButton = {
                 TextButton(onClick = { showAutoPurge = false }) { Text("关闭") }
+            }
+        )
+    }
+
+    if (showSizeLimit) {
+        val currentMax = vm.recycleMaxBytes()
+        AlertDialog(
+            onDismissRequest = { showSizeLimit = false; sizeResult = null },
+            title = { Text("回收站容量上限") },
+            text = {
+                Column {
+                    Text("当前占用 ${ItemSizeEngine.format(state.totalBytes)}，设置上限后自动保留最近删除的文件，超出的最旧条目会被永久删除。")
+                    if (sizeResult != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(sizeResult!!, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    listOf(0L, 100L * 1024 * 1024, 500L * 1024 * 1024, 1024L * 1024 * 1024, 2L * 1024 * 1024 * 1024).forEach { bytes ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                vm.setRecycleMaxBytes(bytes)
+                                scope.launch {
+                                    val removed = vm.applyRecycleSizeLimit()
+                                    sizeResult = if (bytes == 0L) "已关闭容量上限" else "已清理 $removed 项，上限 ${ItemSizeEngine.format(bytes)}"
+                                }
+                            }.padding(vertical = 6.dp)
+                        ) {
+                            RadioButton(selected = currentMax == bytes, onClick = {
+                                vm.setRecycleMaxBytes(bytes)
+                                scope.launch {
+                                    val removed = vm.applyRecycleSizeLimit()
+                                    sizeResult = if (bytes == 0L) "已关闭容量上限" else "已清理 $removed 项，上限 ${ItemSizeEngine.format(bytes)}"
+                                }
+                            })
+                            Text(if (bytes == 0L) "关闭（不限制）" else "上限 ${ItemSizeEngine.format(bytes)}")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSizeLimit = false; sizeResult = null }) { Text("完成") }
             }
         )
     }

@@ -255,6 +255,9 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeArchiveViewer() }
             ArchiveViewerScreen(vm)
         }
+        com.ertyu.model.ArchiveTextEditHolder.state.collectAsState().value.visible -> {
+            ArchiveTextEditScreen(vm)
+        }
         videoPlayerState.visible -> {
             VideoPlayerScreen(vm)
         }
@@ -314,6 +317,9 @@ fun AppRoot(vm: MainViewModel) {
         lanScanState.visible -> {
             BackHandler { vm.closeLanScan() }
             LanScanScreen(vm)
+        }
+        com.ertyu.model.P2pTransferHolder.state.collectAsState().value.visible -> {
+            P2pTransferScreen(vm)
         }
         batchInstallState.visible -> {
             BackHandler { vm.closeBatchInstall() }

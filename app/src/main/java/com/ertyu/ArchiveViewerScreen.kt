@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ertyu.model.ArchiveEntry
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -156,6 +157,14 @@ fun ArchiveViewerScreen(vm: MainViewModel) {
                             vm.previewArchiveEntry(entry)
                             actionTarget = null
                         }) { Text("预览图片") }
+                    }
+                    if (com.ertyu.engine.ZipTextEditor.supports(File(state.archivePath)) &&
+                        com.ertyu.engine.ZipTextEditor.isTextEntry(entry.path)
+                    ) {
+                        TextButton(onClick = {
+                            vm.openArchiveTextEdit(entry)
+                            actionTarget = null
+                        }) { Text("编辑文本") }
                     }
                     androidx.compose.foundation.layout.Row {
                         TextButton(onClick = {

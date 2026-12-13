@@ -3,11 +3,18 @@ package com.ertyu
 import com.ertyu.engine.AppLogger
 import com.ertyu.engine.RecycleBinManager
 import com.ertyu.engine.RecyclePrefs
+import com.ertyu.engine.RecycleSizePrefs
+import com.ertyu.engine.RecycleSizePurge
 import com.ertyu.model.RecycleBinItem
 
 /** 启动时按设置自动清理过期回收站条目 */
 fun MainViewModel.runRecycleAutoPurge() {
     val app = getApplication<android.app.Application>()
+    val maxBytes = RecycleSizePrefs.getMaxBytes(app)
+    if (maxBytes > 0) {
+        val removed = try { RecycleSizePurge.purge(app, maxBytes) } catch (_: Exception) { 0 }
+        if (removed > 0) AppLogger.i("Recycle", "按容量上限清理 $removed 个回收站条目")
+    }
     val days = RecyclePrefs.autoPurgeDays(app)
     if (days <= 0) return
     val items: List<RecycleBinItem> = try {
