@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -83,7 +85,7 @@ fun TagOverviewScreen(vm: MainViewModel) {
                         Text(c.colorName, style = MaterialTheme.typography.labelSmall)
                     }
                     IconButton(onClick = { vm.removeColorFromOverview(c.path) }) {
-                        Icon(Icons.Filled.Close, "移除")
+                        Icon(Icons.Default.Close, "移除")
                     }
                 }
             }
@@ -118,7 +120,7 @@ fun TagOverviewScreen(vm: MainViewModel) {
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     IconButton(onClick = { vm.deleteNoteFromOverview(n.path) }) {
-                        Icon(Icons.Filled.Delete, "删除备注")
+                        Icon(Icons.Default.Delete, "删除备注")
                     }
                 }
             }
