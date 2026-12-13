@@ -24,12 +24,14 @@ import com.ertyu.engine.AppLogger
 import com.ertyu.model.LogStateHolder
 
 /**
- * 日志查看器（布局修复版）。
+ * 日志查看器（布局紧凑版）。
  *
- * 修复点：原 LogViewerScreen 里 LazyColumn 用 fillMaxSize()，在父 Column 中会把
- * 剩余空间全部占满，而上方筛选控件本身已经很高，导致日志列表可视区域被挤到
- * 只剩底部一条——表现为「中间一大块空白、只能滑下面一点日志」。
- * 这里把筛选控件放进独立 Column，日志列表改用 weight(1f) 精确占据剩余空间。
+ * 修复点：
+ * 1. 弃用 Scaffold/TopAppBar（其默认高度与状态栏留白在横屏下会把图标行推到屏幕中间，
+ *    图标上方、图标与搜索框之间各出现一大块空白）。改为自定义紧凑图标行，
+ *    用 statusBarsPadding() 仅避开状态栏，图标行固定 48dp 紧贴顶部。
+ * 2. 日志列表用 weight(1f) 精确占据筛选栏下方全部剩余空间，消除中间空白、
+ *    只能滑底部一条的问题。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,42 +45,45 @@ fun LogViewerScreenFixed(vm: MainViewModel) {
 
     BackHandler { vm.closeLogViewer() }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("运行日志") },
-                navigationIcon = {
-                    IconButton(onClick = { vm.closeLogViewer() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { inputPath = AppLogger.getCustomPath() ?: ""; showDirDialog = true }) {
-                        Icon(Icons.Default.Settings, "设置目录")
-                    }
-                    IconButton(onClick = { vm.restartLogCollector() }) {
-                        Icon(Icons.Default.Replay, "重启监听")
-                    }
-                    IconButton(onClick = { jumpToNextError = true }) {
-                        Icon(Icons.Default.ArrowDownward, "下一个错误")
-                    }
-                    IconButton(onClick = { vm.refreshLogs() }) {
-                        Icon(Icons.Default.Refresh, "刷新")
-                    }
-                    IconButton(onClick = { vm.exportLogs(errorsOnly = true) }, enabled = !state.isExporting) {
-                        Icon(Icons.Default.BugReport, "仅导出错误")
-                    }
-                    IconButton(onClick = { vm.exportLogs() }, enabled = !state.isExporting) {
-                        Icon(Icons.AutoMirrored.Filled.ExitToApp, "导出")
-                    }
-                    IconButton(onClick = { confirmClear = true }) {
-                        Icon(Icons.Default.Delete, "清空")
-                    }
-                }
-            )
+    Column(Modifier.fillMaxSize()) {
+        // 紧凑图标行：仅避开状态栏，紧贴顶部，固定高度，无多余空白
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(48.dp)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start
+        ) {
+            IconButton(onClick = { vm.closeLogViewer() }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
+            }
+            IconButton(onClick = { inputPath = AppLogger.getCustomPath() ?: ""; showDirDialog = true }) {
+                Icon(Icons.Default.Settings, "设置目录")
+            }
+            IconButton(onClick = { vm.restartLogCollector() }) {
+                Icon(Icons.Default.Replay, "重启监听")
+            }
+            IconButton(onClick = { jumpToNextError = true }) {
+                Icon(Icons.Default.ArrowDownward, "下一个错误")
+            }
+            IconButton(onClick = { vm.refreshLogs() }) {
+                Icon(Icons.Default.Refresh, "刷新")
+            }
+            IconButton(onClick = { vm.exportLogs(errorsOnly = true) }, enabled = !state.isExporting) {
+                Icon(Icons.Default.BugReport, "仅导出错误")
+            }
+            IconButton(onClick = { vm.exportLogs() }, enabled = !state.isExporting) {
+                Icon(Icons.AutoMirrored.Filled.ExitToApp, "导出")
+            }
+            IconButton(onClick = { confirmClear = true }) {
+                Icon(Icons.Default.Delete, "清空")
+            }
         }
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+
+        // 内容区：搜索/筛选 + 日志列表，占满图标行下方剩余空间
+        Column(Modifier.fillMaxWidth().weight(1f)) {
             if (state.isLoading) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
@@ -95,7 +100,7 @@ fun LogViewerScreenFixed(vm: MainViewModel) {
                             IconButton(onClick = { vm.updateLogSearch("") }) { Icon(Icons.Default.Close, null) }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     singleLine = true
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,7 +167,7 @@ fun LogViewerScreenFixed(vm: MainViewModel) {
                         }
                     }
                 }
-                HorizontalDivider(Modifier.padding(top = 8.dp))
+                HorizontalDivider(Modifier.padding(top = 4.dp))
             }
 
             LaunchedEffect(jumpToNextError) {
