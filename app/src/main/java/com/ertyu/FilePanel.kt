@@ -330,8 +330,8 @@ fun FilePanel(
                                         do {
                                             val event = awaitPointerEvent()
                                             val change = event.changes.firstOrNull() ?: break
-                                            totalX += change.position.x - (change.previousPosition?.x ?: change.position.x)
-                                            totalY += change.position.y - (change.previousPosition?.y ?: change.position.y)
+                                            totalX += change.position.x - change.previousPosition.x
+                                            totalY += change.position.y - change.previousPosition.y
                                         } while (event.changes.any { it.pressed })
                                         if (kotlin.math.abs(totalX) > 150f && kotlin.math.abs(totalX) > kotlin.math.abs(totalY) * 1.5f) {
                                             if (totalX > 0f) vm.goUp(isLeft)

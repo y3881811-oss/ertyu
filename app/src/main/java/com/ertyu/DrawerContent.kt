@@ -36,7 +36,7 @@ import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Label
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -273,7 +273,7 @@ fun DrawerContent(
                 com.ertyu.engine.SwipeNavPrefs.set(context, next)
                 vm.showToast(if (next) "已开启滑动导航（右滑返回/左滑进入）" else "已关闭滑动导航")
             }
-            DrawerItem("标签与备注", Icons.Default.Label) {
+            DrawerItem("标签与备注", Icons.AutoMirrored.Filled.Label) {
                 onDismiss()
                 vm.openTagOverview()
             }
