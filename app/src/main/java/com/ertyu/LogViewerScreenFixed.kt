@@ -189,7 +189,7 @@ fun LogViewerScreenFixed(vm: MainViewModel) {
                     }
                 } else {
                     items(state.filteredLogs) { log ->
-                        LogRow(log, state.searchQuery)
+                        LogRowFixed(log, state.searchQuery)
                     }
                 }
                 if (state.filteredLogcatLines.isNotEmpty()) {
@@ -277,7 +277,7 @@ fun LogViewerScreenFixed(vm: MainViewModel) {
 }
 
 @Composable
-private fun LogRow(log: com.ertyu.model.LogEntry, query: String = "") {
+private fun LogRowFixed(log: com.ertyu.model.LogEntry, query: String = "") {
     val levelColor = when (log.level) {
         "E" -> Color(0xFFF44336)
         "W" -> Color(0xFFFF9800)
