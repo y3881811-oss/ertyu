@@ -270,7 +270,7 @@ fun DrawerContent(
             DrawerItem(if (swipeNavOn) "滑动手势：开" else "滑动手势：关", Icons.Default.Swipe) {
                 onDismiss()
                 val next = !swipeNavOn
-                com.ertyu.engine.SwipeNavPrefs.setEnabled(context, next)
+                com.ertyu.engine.SwipeNavPrefs.set(context, next)
                 vm.showToast(if (next) "已开启滑动导航（右滑返回/左滑进入）" else "已关闭滑动导航")
             }
             DrawerItem("标签与备注", Icons.Default.Label) {
