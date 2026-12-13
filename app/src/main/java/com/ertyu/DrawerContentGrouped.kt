@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -284,6 +285,7 @@ fun DrawerContentGrouped(
             Spacer(Modifier.height(8.dp))
 
             // ===== 9. 其他 =====
+            DrawerItem("二维码工具", Icons.Default.QrCode) { onDismiss(); vm.openQrCode() }
             DrawerItem("关于软件", Icons.Default.Info) { onDismiss(); vm.openAbout() }
             DrawerItem("设置", Icons.Default.Settings) { onDismiss(); vm.openSettings() }
 

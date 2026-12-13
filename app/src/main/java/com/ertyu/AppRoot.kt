@@ -244,6 +244,9 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeDiff() }
             DiffScreen(vm)
         }
+        com.ertyu.model.QrCodeHolder.state.collectAsState().value.visible -> {
+            QrCodeScreen(vm)
+        }
         archiveViewerState.visible -> {
             BackHandler { vm.closeArchiveViewer() }
             ArchiveViewerScreen(vm)

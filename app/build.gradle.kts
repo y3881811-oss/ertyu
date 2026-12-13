@@ -143,4 +143,7 @@ dependencies {
 
     // EXIF 图片信息提取
     implementation(libs.androidx.exifinterface)
+
+    // 二维码生成与解析
+    implementation(libs.zxing.core)
 }
