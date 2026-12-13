@@ -57,7 +57,7 @@ fun MainViewModel.decodeQrFromUri(context: Context, uri: Uri) {
         val text = withContext(Dispatchers.IO) {
             try {
                 val bmp = android.graphics.ImageDecoder.decodeBitmap(
-                    android.graphics.ImageDecoder.Source.createSource(context.contentResolver, uri)
+                    android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
                 )
                 QrCodeEngine.decode(bmp)
             } catch (_: Exception) {
