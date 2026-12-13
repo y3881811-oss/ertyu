@@ -98,7 +98,7 @@ fun AboutScreen(vm: MainViewModel) {
                     Text("GitHub 在国内访问较慢，建议选择以下加速节点：", style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     
-                    downloadProxies.forEach { (proxy, name) ->
+                    (downloadProxies + extraDownloadProxies).forEach { (proxy, name) ->
                         val finalUrl = if (proxy.isEmpty()) updateState.downloadUrl else "$proxy${updateState.downloadUrl}"
                         ListItem(
                             modifier = Modifier.clickable {
