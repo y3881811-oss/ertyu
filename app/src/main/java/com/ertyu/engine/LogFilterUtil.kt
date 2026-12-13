@@ -12,7 +12,9 @@ object LogFilterUtil {
         "jdwp agent", "persist.vendor.sys.activitylog",
         "Access denied finding property", "Unable to open '/dev/",
         "Failed to read property", "ioctl c0044901",
-        "hotword", "MiuiSound", "AudioFlinger"
+        "hotword", "MiuiSound", "AudioFlinger",
+        // ART 虚拟机自动打印的 GC 日志，与本应用功能无关，纯噪声
+        "GC freed", "concurrent copying GC", "AllocSpace objects", "LOS objects"
     )
 
     /** 本应用相关的 tag */
