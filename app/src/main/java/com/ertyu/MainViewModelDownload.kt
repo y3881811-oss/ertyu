@@ -41,10 +41,12 @@ fun MainViewModel.startUrlDownload() {
         return
     }
     viewModelScope.launch {
-        DownloadHolder.state.update { it.copy(downloading = true, done = 0, total = 0, message = "") }
+        DownloadHolder.state.update { it.copy(downloading = true, done = 0, total = 0, detectedThreads = 0, message = "") }
         val r = DownloadEngine.download(st.url, dest, { done, total ->
             DownloadHolder.state.update { it.copy(done = done, total = total) }
-        }, threads = st.threads)
+        }, threads = st.threads, onThreadsResolved = { n ->
+            DownloadHolder.state.update { it.copy(detectedThreads = n) }
+        })
         DownloadHolder.state.update { it.copy(downloading = false) }
         r.onSuccess {
             AppLogger.i("Download", "下载完成 ${it.name}")

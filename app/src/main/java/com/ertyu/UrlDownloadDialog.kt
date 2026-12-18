@@ -65,8 +65,14 @@ fun UrlDownloadDialog(vm: MainViewModel) {
                 Text("保存到左面板当前目录", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                Text("下载线程数：${if (state.threads == 1) "单线程" else "${state.threads} 线程"}",
-                    style = MaterialTheme.typography.bodyMedium)
+                val threadLabel = if (state.downloading && state.detectedThreads == 0) {
+                    "正在探测服务器支持的线程数…"
+                } else if (state.detectedThreads > 0) {
+                    "服务器实测支持 ${state.detectedThreads} 线程${if (state.detectedThreads < state.threads) "（低于所选 ${state.threads}，按实测值下载）" else ""}"
+                } else {
+                    "下载线程数：${if (state.threads == 1) "单线程" else "${state.threads} 线程"}（开始后实测服务器支持上限）"
+                }
+                Text(threadLabel, style = MaterialTheme.typography.bodyMedium)
                 Text("服务器支持 Range 时才生效；线程越多占用越高", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

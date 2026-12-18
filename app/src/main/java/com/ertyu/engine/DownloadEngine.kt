@@ -6,6 +6,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -13,7 +14,9 @@ import java.net.URL
 
 /**
  * 通用 URL 下载：支持文件名推断、可选多线程分片（Range）、断点续传与暂停。
- * threads=1 走单线程；>1 且服务器支持 Range、文件够大时走多线程分片。
+ * 关键：多线程前先「实测服务器支持的并发连接数」（并发 Range 探测，二分查找上限），
+ * 再按实测值下载；实测值仍失败时逐级减半重试，而不是直接退回单线程。
+ * threads=1 或服务器不支持 Range / 文件过小 → 单线程。
  * 分片各自留 .dlpart.N，失败后重试可续传；合并校验通过后才落到目标文件。
  * 分片前缀与 UpdateDownloader 的 .part.N 不同，互不干扰。
  */
@@ -23,28 +26,50 @@ object DownloadEngine {
     private const val UA = "EYU-FileManager"
     private const val MIN_MULTI_BYTES = 2L * 1024 * 1024
     private const val MAX_RETRY = 3
+    private const val PROBE_BYTES = 1024
+    private const val PROBE_TIMEOUT = 20000L
 
     suspend fun download(
         url: String,
         dest: File,
         onProgress: (Long, Long) -> Unit = { _, _ -> },
         isPaused: () -> Boolean = { false },
-        threads: Int = 1
+        threads: Int = 1,
+        onThreadsResolved: (Int) -> Unit = {}
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
             dest.parentFile?.mkdirs()
             val p = probe(url)
-            val useMulti = threads > 1 && p.rangeOk && p.total >= MIN_MULTI_BYTES
-            if (useMulti) {
-                try {
-                    multiDownload(url, dest, p.total, threads, onProgress, isPaused)
-                } catch (e: Exception) {
-                    // 分片不可用（服务器中途忽略 Range 等）→ 清分片退回单线程
-                    cleanParts(dest, threads)
-                    singleDownload(url, dest, p.total, onProgress, isPaused)
-                }
-            } else {
+            val canMulti = threads > 1 && p.rangeOk && p.total >= MIN_MULTI_BYTES
+            if (!canMulti) {
+                onThreadsResolved(1)
                 singleDownload(url, dest, if (p.rangeOk) p.total else -1L, onProgress, isPaused)
+                return@runCatching dest
+            }
+
+            // 1) 实测服务器能扛多少并发（上限 = 用户选择的线程数）
+            val detected = probeConcurrency(url, threads)
+            onThreadsResolved(detected)
+            AppLogger.i("Download", "并发探测：用户上限 $threads，服务器实测支持 $detected 线程")
+
+            // 2) 按实测值下载；失败则逐级减半重试，而不是直接退回单线程
+            var n = detected
+            while (true) {
+                cleanParts(dest, threads) // 清理上一次尝试可能留下的分片，避免脏数据混入
+                try {
+                    if (n <= 1) {
+                        singleDownload(url, dest, p.total, onProgress, isPaused)
+                    } else {
+                        multiDownload(url, dest, p.total, n, onProgress, isPaused)
+                    }
+                    break
+                } catch (e: Exception) {
+                    if (n <= 1) throw e
+                    val next = n / 2
+                    AppLogger.e("Download", "$n 线程下载失败，降到 $next 线程重试", e)
+                    onThreadsResolved(next)
+                    n = next
+                }
             }
             dest
         }
@@ -80,6 +105,62 @@ object DownloadEngine {
         } finally {
             try { conn.disconnect() } catch (_: Exception) {}
         }
+    }
+
+    /**
+     * 实测服务器能同时承受多少个 Range 连接：
+     * 对给定并发数 n，同时发 n 个不重叠的小 Range 请求，全部在超时内返回 206 且读到预期字节才算通过。
+     * 在 [1, maxThreads] 上二分，取能通过的最大并发数。至少返回 1（单线程总能工作）。
+     */
+    private suspend fun probeConcurrency(url: String, maxThreads: Int): Int {
+        if (maxThreads <= 1) return 1
+        // 整体探测设上限，避免二分多次累积过久
+        return try {
+            withTimeout(PROBE_TIMEOUT * 3) {
+                var low = 1
+                var high = maxThreads
+                while (low < high) {
+                    val mid = (low + high + 1) / 2
+                    if (canHandle(url, mid)) low = mid else high = mid - 1
+                }
+                low
+            }
+        } catch (_: Exception) {
+            1
+        }.coerceIn(1, maxThreads)
+    }
+
+    /** 单个并发档位是否可用 */
+    private suspend fun canHandle(url: String, n: Int): Boolean = try {
+        withTimeout(PROBE_TIMEOUT) {
+            coroutineScope {
+                (0 until n).map { i ->
+                    async(Dispatchers.IO) {
+                        val start = i.toLong() * PROBE_BYTES
+                        val end = start + PROBE_BYTES - 1
+                        val conn = open(url, "bytes=$start-$end")
+                        try {
+                            if (conn.responseCode != 206) return@async false
+                            val buf = ByteArray(PROBE_BYTES)
+                            var total = 0
+                            conn.inputStream.use { input ->
+                                while (true) {
+                                    val len = input.read(buf, total, buf.size - total)
+                                    if (len < 0) break
+                                    total += len
+                                    if (total >= PROBE_BYTES) break
+                                }
+                            }
+                            total >= PROBE_BYTES
+                        } finally {
+                            try { conn.disconnect() } catch (_: Exception) {}
+                        }
+                    }
+                }.awaitAll().all { it }
+            }
+        }
+    } catch (_: Exception) {
+        false
     }
 
     // ---------------- 多线程 ----------------
