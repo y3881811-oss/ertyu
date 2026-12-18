@@ -147,10 +147,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ==================== 初始化 ====================
     fun initDefaultDirs() {
         val root = Uri.fromFile(Environment.getExternalStorageDirectory())
-        openDirectory(true, root)
+        val saved = com.ertyu.engine.SessionRestoreStore.load(getApplication())
+        val leftPath = saved.left?.takeIf { java.io.File(it).isDirectory }
+        val rightPath = saved.right?.takeIf { java.io.File(it).isDirectory }
+        // 恢复上次的排序模式（ordinal 有效时）
+        if (saved.leftSort in SortMode.values().indices) {
+            _leftPanel.update { it.copy(sortMode = SortMode.values()[saved.leftSort]) }
+        }
+        if (saved.rightSort in SortMode.values().indices) {
+            _rightPanel.update { it.copy(sortMode = SortMode.values()[saved.rightSort]) }
+        }
+        openDirectory(true, leftPath?.let { Uri.fromFile(java.io.File(it)) } ?: root)
         viewModelScope.launch {
             delay(150)
-            openDirectory(false, root)
+            openDirectory(false, rightPath?.let { Uri.fromFile(java.io.File(it)) } ?: root)
         }
     }
 
@@ -167,7 +177,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 uri.path?.let { p ->
                     val f = File(p)
-                    if (f.isDirectory) com.ertyu.engine.BookmarkStore.addRecent(getApplication(), f)
+                    if (f.isDirectory) {
+                        com.ertyu.engine.BookmarkStore.addRecent(getApplication(), f)
+                        com.ertyu.engine.SessionRestoreStore.savePath(getApplication(), isLeft, p)
+                    }
                 }
             } catch (e: Exception) {
                 flow.update { it.copy(isLoading = false, error = e.message) }
@@ -215,6 +228,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setSortMode(isLeft: Boolean, mode: SortMode) {
         flowOf(isLeft).update { it.copy(sortMode = mode, items = process(it.rawItems, mode, it.showHidden)) }
+        com.ertyu.engine.SessionRestoreStore.saveSort(getApplication(), isLeft, mode.ordinal)
     }
 
     fun setShowHidden(isLeft: Boolean, show: Boolean) {
