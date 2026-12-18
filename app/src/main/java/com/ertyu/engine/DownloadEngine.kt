@@ -46,6 +46,7 @@ object DownloadEngine {
             } else {
                 singleDownload(url, dest, if (p.rangeOk) p.total else -1L, onProgress, isPaused)
             }
+            dest
         }
     }
 
