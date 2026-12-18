@@ -8,7 +8,9 @@ data class ArchiveTextEditState(
     val entryPath: String = "",
     val text: String = "",
     val error: String? = null,
-    val busy: Boolean = false
+    val busy: Boolean = false,
+    val encrypted: Boolean = false,
+    val password: String? = null
 )
 
 object ArchiveTextEditHolder {
