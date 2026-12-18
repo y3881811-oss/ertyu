@@ -180,7 +180,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         com.ertyu.model.ItemSizeHolder.sizes.value[item.path] ?: -1L
 
     private fun process(raw: List<FileItem>, sort: SortMode, showHidden: Boolean): List<FileItem> {
-        val filtered = if (showHidden) raw else raw.filter { !it.name.startsWith(".") }
+        var filtered = if (showHidden) raw else raw.filter { !it.name.startsWith(".") }
+        // 列表层隐藏系统文件（独立开关，默认关）；与隐藏文件(点开头)逻辑互不干扰
+        if (com.ertyu.engine.SystemFileFilter.hide.value) {
+            filtered = filtered.filter { !com.ertyu.engine.SystemFileFilter.isSystemName(it.name) }
+        }
         val cmp: Comparator<FileItem> = when (sort) {
             SortMode.NAME_ASC -> Comparator { a, b ->
                 val d = a.isDirectory.compareTo(b.isDirectory)
@@ -215,6 +219,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setShowHidden(isLeft: Boolean, show: Boolean) {
         flowOf(isLeft).update { it.copy(showHidden = show, items = process(it.rawItems, it.sortMode, show)) }
+    }
+
+    /** 列表过滤开关变更后，立即用现有 rawItems 重新过滤两个面板（无需重新读盘） */
+    fun applyListFilterChanges() {
+        _leftPanel.update { it.copy(items = process(it.rawItems, it.sortMode, it.showHidden)) }
+        _rightPanel.update { it.copy(items = process(it.rawItems, it.sortMode, it.showHidden)) }
     }
 
     fun refresh(isLeft: Boolean) {

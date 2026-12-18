@@ -40,6 +40,7 @@ import com.ertyu.model.PanelMode
 fun SettingsScreen(vm: MainViewModel) {
     val settings by vm.settingsState.collectAsState()
     val decimalUnits by com.ertyu.engine.SizeUnitPrefs.decimal.collectAsState()
+    val hideSystem by com.ertyu.engine.SystemFileFilter.hide.collectAsState()
     val context = LocalContext.current
 
     Scaffold(
@@ -89,6 +90,17 @@ fun SettingsScreen(vm: MainViewModel) {
                     Text("开启后每次打开目录都会显示以 . 开头的文件", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = settings.showHiddenByDefault, onCheckedChange = { vm.setShowHiddenDefault(it) })
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("隐藏系统文件", style = MaterialTheme.typography.bodyLarge)
+                    Text("列表里不显示 Android / DCIM / Download 等常见系统目录，不影响真实文件", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = hideSystem, onCheckedChange = {
+                    com.ertyu.engine.SystemFileFilter.set(context, it)
+                    vm.applyListFilterChanges()
+                })
             }
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
