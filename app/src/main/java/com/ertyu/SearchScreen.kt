@@ -354,6 +354,7 @@ private fun highlight(text: String, query: String) = buildAnnotatedString {
 private fun SavedSearchAndHistoryBlock(vm: MainViewModel) {
     val saved by SavedSearchHolder.items.collectAsState()
     val history by SearchHistoryHolder.items.collectAsState()
+    val context = LocalContext.current
 
     if (saved.isEmpty() && history.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -418,8 +419,7 @@ private fun SavedSearchAndHistoryBlock(vm: MainViewModel) {
                     Spacer(Modifier.width(10.dp))
                     Text(q, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { SearchHistoryStore.remove(
-                        androidx.compose.ui.platform.LocalContext.current, q) }) {
+                    IconButton(onClick = { SearchHistoryStore.remove(context, q) }) {
                         Icon(Icons.Default.Close, contentDescription = "删除这条历史")
                     }
                 }
