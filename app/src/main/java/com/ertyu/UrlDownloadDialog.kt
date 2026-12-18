@@ -30,7 +30,7 @@ fun UrlDownloadDialog(vm: MainViewModel) {
         onDismissRequest = { if (!state.downloading) vm.closeUrlDownload() },
         title = { Text("链接下载") },
         text = {
-            Column(Modifier.heightIn(max = 360.dp)) {
+            Column(Modifier.heightIn(max = 440.dp)) {
                 OutlinedTextField(
                     value = url,
                     onValueChange = {
@@ -64,6 +64,22 @@ fun UrlDownloadDialog(vm: MainViewModel) {
                 )
                 Text("保存到左面板当前目录", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                Text("下载线程数：${if (state.threads == 1) "单线程" else "${state.threads} 线程"}",
+                    style = MaterialTheme.typography.bodyMedium)
+                Text("服务器支持 Range 时才生效；线程越多占用越高", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(1, 16, 32, 64, 128, 256, 512).forEach { t ->
+                        FilterChip(
+                            selected = state.threads == t,
+                            onClick = { vm.updateDownloadThreads(t) },
+                            label = { Text(if (t == 1) "1" else "$t", style = MaterialTheme.typography.labelSmall) },
+                            enabled = !state.downloading,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
                 if (state.downloading) {
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(
