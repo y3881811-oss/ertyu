@@ -191,6 +191,7 @@ fun DrawerContentGrouped(
                     vm.leftPanel.value.currentUri?.path?.let { vm.openDirTree(File(it)) } ?: vm.showToast("当前目录不可用")
                 }
                 DrawerItem("书签 / 最近访问", Icons.Default.Bookmark) { onDismiss(); vm.openBookmarkPanel(true) }
+                DrawerItem("智能文件夹", Icons.Default.FolderSpecial) { onDismiss(); vm.openSearch(true) }
                 DrawerItem("已安装应用", Icons.Default.Apps) { onDismiss(); vm.openInstalledApps() }
                 DrawerItem("最近打开的文件", Icons.Default.History) { onDismiss(); vm.openRecentFiles() }
                 DrawerItem("批量新建文件夹", Icons.Default.CreateNewFolder) { onDismiss(); vm.openBatchMkdir(true) }
