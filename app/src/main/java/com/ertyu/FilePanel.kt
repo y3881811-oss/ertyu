@@ -217,7 +217,7 @@ fun FilePanel(
                     com.ertyu.model.PanelFilterHolder.clear(isLeft)
                 }) {
                     androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Default.FilterList,
+                        androidx.compose.material.icons.Icons.Default.Search,
                         contentDescription = "清除过滤"
                     )
                 }

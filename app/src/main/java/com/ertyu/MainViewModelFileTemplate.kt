@@ -3,6 +3,9 @@ package com.ertyu
 import androidx.lifecycle.viewModelScope
 import com.ertyu.engine.FileTemplateStore
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+import java.nio.charset.StandardCharsets
 
 data class FileTemplateState(
     val visible: Boolean = false,
@@ -50,10 +53,10 @@ fun MainViewModel.createFileFromTemplate() {
     val tpl = FileTemplateStore.templates.getOrNull(st.selected)
     viewModelScope.launch {
         try {
-            val f = java.io.File(dir, name)
+            val f = File(dir, name)
             if (f.exists()) { showToast("文件已存在"); return@launch }
             f.parentFile?.mkdirs()
-            f.writeText(tpl?.content ?: "", Charsets.UTF_8)
+            f.writeText(tpl?.content ?: "", StandardCharsets.UTF_8)
             showToast("已创建：${f.name}")
             closeFileTemplate()
             refresh(st.isLeft)
