@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
@@ -147,6 +148,7 @@ fun DrawerContentGrouped(
 
             // ===== 2. 网络与远程 =====
             DrawerGroup("网络与远程", Icons.Default.Cloud) {
+                DrawerItem("连接管理（已保存）", Icons.Default.Link) { onDismiss(); vm.openConnectionManager() }
                 DrawerItem("连接 SMB 共享", Icons.Default.Storage) { onDismiss(); vm.openSmbDialog() }
                 DrawerItem("连接 SFTP 服务器", Icons.Default.Cloud) { onDismiss(); vm.openSftp() }
                 DrawerItem("连接 FTP 服务器", Icons.Default.Cloud) { onDismiss(); vm.openFtp() }
@@ -182,6 +184,7 @@ fun DrawerContentGrouped(
 
             // ===== 4. 文件管理 =====
             DrawerGroup("文件管理", Icons.Default.Folder) {
+                DrawerItem("新建文件（模板）", Icons.Default.CreateNewFolder) { onDismiss(); vm.openFileTemplate(true) }
                 DrawerItem("重复文件清理", Icons.Default.DeleteSweep) {
                     onDismiss(); vm.closeDuplicateScan(); vm.startDuplicateScan(File("/storage/emulated/0"))
                 }

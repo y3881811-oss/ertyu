@@ -197,6 +197,10 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeTts() }
             TtsScreen(vm)
         }
+        ConnectionManagerHolder.visible.collectAsState().value -> {
+            BackHandler { vm.closeConnectionManager() }
+            ConnectionManagerScreen(vm)
+        }
         AppLockHolder.state.collectAsState().value.locked -> {
             AppLockScreen(vm)
         }

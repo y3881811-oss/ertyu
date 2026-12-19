@@ -87,10 +87,12 @@ fun FilePanel(
     val onlyStarred by com.ertyu.engine.FileTagStore.onlyStarred.collectAsState()
     val starredSet by com.ertyu.engine.FileTagStore.starred.collectAsState()
     val pinnedSet by com.ertyu.engine.PinnedFolderStore.pinned.collectAsState()
-    val shownItems = remember(state.items, hiddenExts, hiddenExtEnabled, onlyStarred, starredSet, pinnedSet) {
+    val panelFilter by com.ertyu.model.PanelFilterHolder.flow(isLeft).collectAsState()
+    val shownItems = remember(state.items, hiddenExts, hiddenExtEnabled, onlyStarred, starredSet, pinnedSet, panelFilter) {
         state.items.filter { item ->
             (!onlyStarred || starredSet.contains(item.path)) &&
-                (item.isDirectory || !HiddenExtHolder.isHidden(item.name))
+                (item.isDirectory || !HiddenExtHolder.isHidden(item.name)) &&
+                (panelFilter.isBlank() || item.name.contains(panelFilter, ignoreCase = true))
         }.let { list ->
             // 置顶文件夹：只对当前目录的直接子项生效
             val parent = state.currentUri?.path?.trimEnd('/') ?: ""
@@ -204,7 +206,46 @@ fun FilePanel(
             onSwitchPanel = { onSwitchPanel?.invoke() },
             onOpenDrawer = onOpenDrawer
         )
+        // 当前目录就地过滤条
+        androidx.compose.material3.OutlinedTextField(
+            value = panelFilter,
+            onValueChange = { com.ertyu.model.PanelFilterHolder.set(isLeft, it) },
+            label = { Text("过滤当前目录（${shownItems.size}/${state.items.size}）") },
+            singleLine = true,
+            leadingIcon = {
+                androidx.compose.material3.IconButton(onClick = {
+                    com.ertyu.model.PanelFilterHolder.clear(isLeft)
+                }) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Default.FilterList,
+                        contentDescription = "清除过滤"
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            textStyle = MaterialTheme.typography.bodySmall
+        )
         HorizontalDivider()
+
+        // 选中项实时统计（多选模式）
+        if (state.isSelectionMode) {
+            val selItems = state.items.filter { it.uriString in state.selectedUris }
+            val selBytes = selItems.filter { !it.isDirectory }.sumOf { it.size }
+            val selDirs = selItems.count { it.isDirectory }
+            Row(
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "已选 ${selItems.size} 项 · 文件 ${ItemSizeEngine.format(selBytes)}${
+                        if (selDirs > 0) " · 文件夹 $selDirs" else ""
+                    }",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
 
         if (hiddenCount > 0) {
             Row(
@@ -468,6 +509,7 @@ fun FilePanel(
         CompressSplitDialog(vm)
         NoteDialog(vm)
         FolderTemplateDialog(vm)
+        FileTemplateDialog(vm)
         SelectByTypeDialog(vm)
         BatchExtractPwdDialog(vm)
         MoveToDialog(vm)

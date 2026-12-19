@@ -44,6 +44,7 @@ class MyApplication : Application() {
         SearchHistoryStore.init(this)
         com.ertyu.engine.SavedSearchStore.init(this)
         com.ertyu.engine.RenamePresetStore.init(this)
+        com.ertyu.engine.RemoteConnectionStore.init(this)
         
         // 2. 初始化全局崩溃捕获（写入崩溃日志）
         CrashHandler.init(this)
