@@ -1,5 +1,7 @@
 package com.ertyu
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -217,7 +219,7 @@ fun FilePanel(
                     com.ertyu.model.PanelFilterHolder.clear(isLeft)
                 }) {
                     androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Default.Search,
+                        Icons.Default.Close,
                         contentDescription = "清除过滤"
                     )
                 }
