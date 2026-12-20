@@ -497,6 +497,7 @@ fun FilePanel(
         // ================== 挂载新弹窗 ==================
         FileConflictDialog(state = conflictState, onDismiss = { vm.clearConflictState() })
         BatchMkdirDialog(vm)
+        BatchNewFileDialog(vm)
         PermissionDialog(vm)
         BatchImageDialog(vm)
         AudioTagDialog(vm)

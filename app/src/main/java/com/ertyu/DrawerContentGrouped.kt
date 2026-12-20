@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Android
@@ -198,6 +199,7 @@ fun DrawerContentGrouped(
                 DrawerItem("已安装应用", Icons.Default.Apps) { onDismiss(); vm.openInstalledApps() }
                 DrawerItem("最近打开的文件", Icons.Default.History) { onDismiss(); vm.openRecentFiles() }
                 DrawerItem("批量新建文件夹", Icons.Default.CreateNewFolder) { onDismiss(); vm.openBatchMkdir(true) }
+                DrawerItem("批量新建文件", Icons.AutoMirrored.Filled.NoteAdd) { onDismiss(); vm.openBatchNewFile(true) }
                 DrawerItem(if (onlyStarredOn) "只看星标：开" else "只看星标：关", Icons.Default.Star) {
                     onDismiss(); vm.setOnlyStarred(!onlyStarredOn)
                 }
