@@ -41,6 +41,7 @@ fun SettingsScreen(vm: MainViewModel) {
     val settings by vm.settingsState.collectAsState()
     val decimalUnits by com.ertyu.engine.SizeUnitPrefs.decimal.collectAsState()
     val hideSystem by com.ertyu.engine.SystemFileFilter.hide.collectAsState()
+    val showThumbnails by com.ertyu.engine.ThumbnailPrefs.show.collectAsState()
     val context = LocalContext.current
 
     Scaffold(
@@ -100,6 +101,16 @@ fun SettingsScreen(vm: MainViewModel) {
                 Switch(checked = hideSystem, onCheckedChange = {
                     com.ertyu.engine.SystemFileFilter.set(context, it)
                     vm.applyListFilterChanges()
+                })
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("显示图片/视频缩略图", style = MaterialTheme.typography.bodyLarge)
+                    Text("关闭后列表只显示文件图标，滚动更流畅、更省电", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = showThumbnails, onCheckedChange = {
+                    com.ertyu.engine.ThumbnailPrefs.set(context, it)
                 })
             }
             Spacer(Modifier.height(8.dp))
