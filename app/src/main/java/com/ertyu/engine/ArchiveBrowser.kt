@@ -10,7 +10,6 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
-import org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStream
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -112,7 +111,7 @@ object ArchiveBrowser {
             "gz" -> GzipCompressorInputStream(base)
             "bz2" -> BZip2CompressorInputStream(base)
             "xz" -> XZCompressorInputStream(base)
-            "zst" -> ZstdCompressorInputStream(base)
+            "zst" -> ZstdStreams.inputStream(base)
             else -> throw IllegalArgumentException("未知压缩器")
         }
         return TarArchiveInputStream(decompressed)
@@ -264,7 +263,7 @@ object ArchiveBrowser {
             "gz" -> GzipCompressorInputStream(base)
             "bz2" -> BZip2CompressorInputStream(base)
             "xz" -> XZCompressorInputStream(base)
-            "zst" -> ZstdCompressorInputStream(base)
+            "zst" -> ZstdStreams.inputStream(base)
             else -> throw IllegalArgumentException("未知压缩器")
         }
         input.use { ins ->

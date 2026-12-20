@@ -8,6 +8,7 @@ composeBom = "2026.12.00"
 commonsCompress = "1.28.0"
 xz = "1.13"
 zstdJni = "1.6.0-2"
+aircompressor = "0.27"
 junrar = "8.1.2"
 apksig = "9.5.3"
 media3 = "1.11.1"
@@ -55,6 +56,7 @@ arsc-lib = { group = "io.github.reandroid", name = "ARSCLib", version.ref = "ars
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 commons-net = { group = "commons-net", name = "commons-net", version.ref = "commonsNet" }
+aircompressor = { group = "io.airlift", name = "aircompressor", version.ref = "aircompressor" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }

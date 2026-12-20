@@ -115,6 +115,8 @@ dependencies {
     implementation(libs.commons.compress)
     implementation(libs.xz)
     implementation(libs.zstd.jni)
+    // 纯 Java zstd（Android 上 zstd-jni 的 native so 加载失败，tar.zst 改走它）
+    implementation(libs.aircompressor)
     implementation(libs.junrar)
     implementation(libs.zip4j)
 
