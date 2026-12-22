@@ -16,6 +16,8 @@ import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
+import org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStream
+import org.apache.commons.compress.compressors.zstandard.ZstdCompressorOutputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -213,7 +215,7 @@ object ArchiveRewriter {
             "gz" -> GzipCompressorOutputStream(base)
             "bz2" -> BZip2CompressorOutputStream(base)
             "xz" -> XZCompressorOutputStream(base)
-            "zst" -> ZstdStreams.outputStream(base)
+            "zst" -> ZstdCompressorOutputStream(base)
             else -> throw IllegalArgumentException("未知压缩器")
         }
         TarArchiveOutputStream(sink).use { tar ->
@@ -266,7 +268,7 @@ object ArchiveRewriter {
             "gz" -> GzipCompressorInputStream(base)
             "bz2" -> BZip2CompressorInputStream(base)
             "xz" -> XZCompressorInputStream(base)
-            "zst" -> ZstdStreams.inputStream(base)
+            "zst" -> ZstdCompressorInputStream(base)
             else -> throw IllegalArgumentException("未知压缩器")
         }
         return TarArchiveInputStream(src)

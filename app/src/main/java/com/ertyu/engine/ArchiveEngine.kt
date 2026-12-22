@@ -16,6 +16,8 @@ import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
+import org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStream
+import org.apache.commons.compress.compressors.zstandard.ZstdCompressorOutputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -51,7 +53,7 @@ object ArchiveEngine {
                 ArchiveFormat.GZ -> GzipCompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".gz"))) }
                 ArchiveFormat.BZ2 -> BZip2CompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".bz2"))) }
                 ArchiveFormat.XZ -> XZCompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".xz"))) }
-                ArchiveFormat.ZST -> ZstdStreams.inputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".zst"))) }
+                ArchiveFormat.ZST -> ZstdCompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".zst"))) }
                 ArchiveFormat.SEVEN_Z -> {
                     if (!password.isNullOrEmpty()) {
                         return@withContext Encrypted7zReader.extract(archiveFile, targetDir, password, onProgress)
@@ -135,7 +137,7 @@ object ArchiveEngine {
             "gz" -> GzipCompressorOutputStream(base)
             "bz2" -> BZip2CompressorOutputStream(base)
             "xz" -> XZCompressorOutputStream(base)
-            "zst" -> ZstdStreams.outputStream(base)
+            "zst" -> ZstdCompressorOutputStream(base)
             else -> throw IllegalArgumentException("未知压缩器") 
         }
 
@@ -159,7 +161,7 @@ object ArchiveEngine {
 
     private fun openTar(archiveFile: File, compressor: String?): TarArchiveInputStream {
         val base: InputStream = BufferedInputStream(archiveFile.inputStream())
-        val decompressed: InputStream = when (compressor) { null -> base; "gz" -> GzipCompressorInputStream(base); "bz2" -> BZip2CompressorInputStream(base); "xz" -> XZCompressorInputStream(base); "zst" -> ZstdStreams.inputStream(base); else -> throw IllegalArgumentException("未知压缩器") }
+        val decompressed: InputStream = when (compressor) { null -> base; "gz" -> GzipCompressorInputStream(base); "bz2" -> BZip2CompressorInputStream(base); "xz" -> XZCompressorInputStream(base); "zst" -> ZstdCompressorInputStream(base); else -> throw IllegalArgumentException("未知压缩器") }
         return TarArchiveInputStream(decompressed)
     }
 
