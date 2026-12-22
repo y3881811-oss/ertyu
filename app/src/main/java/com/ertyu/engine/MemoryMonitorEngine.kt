@@ -28,8 +28,8 @@ object MemoryMonitorEngine {
         val info = am.getProcessMemoryInfo(intArrayOf(Process.myPid())).firstOrNull()
         val mi = Debug.MemoryInfo()
         Debug.getMemoryInfo(mi)
-        val stat = mi.memoryStat // Map<String,String>，值形如 "18304"
-        fun kb(key: String): Long = stat[key]?.toLongOrNull() ?: 0L
+        // getMemoryStat(key) 返回指定统计项的字符串值（API 23+），不是 Map
+        fun kb(key: String): Long = mi.getMemoryStat(key)?.toLongOrNull() ?: 0L
 
         MemorySnapshot(
             totalPssKb = info?.totalPss?.toLong() ?: kb("summary.total-pss"),
