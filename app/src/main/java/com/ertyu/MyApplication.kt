@@ -14,7 +14,10 @@ import com.ertyu.engine.LogcatCollector
 class MyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        
+
+        // zstd-jni 用自编译的 Android native so（必须在任何 zstd 使用前）
+        com.ertyu.engine.ZstdNativeInit.init(this)
+
         // 1. 初始化日志系统
         AppLogger.init(this)
         // 读取“显示文件夹大小”开关

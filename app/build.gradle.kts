@@ -77,9 +77,7 @@ android {
                 "META-INF/LICENSE.md", "META-INF/NOTICE", "META-INF/NOTICE.txt",
                 "META-INF/NOTICE.md", "META-INF/INDEX.LIST", "META-INF/*.kotlin_module",
                 "META-INF/versions/**", "kotlin/**", "DebugProbesKt.bin",
-                "kotlin-tooling-metadata.json",
-                // 排除 zstd-jni jar 里的 glibc so（Android 加载失败），改用 jniLibs 里自编译的 bionic 版
-                "linux/aarch64/libzstd-jni-*.so"
+                "kotlin-tooling-metadata.json"
             )
         }
         // 需要把 lib7zz.so / libc++_shared.so 解压到 nativeLibraryDir 才能 exec（Android 10+ 只允许从 lib 目录执行）
