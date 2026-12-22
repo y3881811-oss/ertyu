@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.ertyu.engine.MemoryOverlayPrefs
 import com.ertyu.model.MemoryMonitorHolder
 
-private data class Slice(val label: String, val kb: Long, val color: Color)
+private data class MemSlice(val label: String, val kb: Long, val color: Color)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,13 +33,13 @@ fun MemoryMonitorScreen(vm: MainViewModel) {
     val total = s.totalKb
 
     val slices = listOf(
-        Slice("Java 堆", s.javaHeapKb, Color(0xFF2196F3)),
-        Slice("Native 堆", s.nativeHeapKb, Color(0xFFFF7043)),
-        Slice("代码", s.codeKb, Color(0xFF4CAF50)),
-        Slice("栈", s.stackKb, Color(0xFFFFC107)),
-        Slice("图形", s.graphicsKb, Color(0xFFE91E63)),
-        Slice("其他私有内存", s.privateOtherKb, Color(0xFF673AB7)),
-        Slice("系统与共享", s.systemKb, Color(0xFF2E7D32))
+        MemSlice("Java 堆", s.javaHeapKb, Color(0xFF2196F3)),
+        MemSlice("Native 堆", s.nativeHeapKb, Color(0xFFFF7043)),
+        MemSlice("代码", s.codeKb, Color(0xFF4CAF50)),
+        MemSlice("栈", s.stackKb, Color(0xFFFFC107)),
+        MemSlice("图形", s.graphicsKb, Color(0xFFE91E63)),
+        MemSlice("其他私有内存", s.privateOtherKb, Color(0xFF673AB7)),
+        MemSlice("系统与共享", s.systemKb, Color(0xFF2E7D32))
     )
 
     Scaffold(
@@ -99,8 +99,11 @@ fun MemoryMonitorScreen(vm: MainViewModel) {
                     slices.forEach { sl ->
                         if (sl.kb <= 0) return@forEach
                         val sweep = (sl.kb.toFloat() / total) * 360f
-                        drawArc(sl.color, start, sweep, false, topLeft, Size(diameter, diameter),
-                            style = Stroke(stroke))
+                        drawArc(
+                            color = sl.color, startAngle = start, sweepAngle = sweep,
+                            useCenter = false, topLeft = topLeft,
+                            size = Size(diameter, diameter), style = Stroke(stroke)
+                        )
                         start += sweep
                     }
                 }
@@ -109,9 +112,9 @@ fun MemoryMonitorScreen(vm: MainViewModel) {
             // 分类列表
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text("分类", style = MaterialTheme.typography.labelMedium, Modifier.weight(1f))
-                    Text("占用量", style = MaterialTheme.typography.labelMedium, Modifier.weight(1f))
-                    Text("占比", style = MaterialTheme.typography.labelMedium, Modifier.weight(0.6f))
+                    Text("分类", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Text("占用量", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Text("占比", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(0.6f))
                 }
                 HorizontalDivider()
                 slices.forEach { sl ->
@@ -121,9 +124,9 @@ fun MemoryMonitorScreen(vm: MainViewModel) {
                             Spacer(Modifier.width(8.dp))
                             Text(sl.label, style = MaterialTheme.typography.bodyMedium)
                         }
-                        Text(kbText(sl.kb), style = MaterialTheme.typography.bodyMedium, Modifier.weight(1f))
+                        Text(kbText(sl.kb), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         Text(String.format("%.1f%%", sl.kb * 100f / total),
-                            style = MaterialTheme.typography.bodyMedium, Modifier.weight(0.6f))
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.6f))
                     }
                 }
             }
