@@ -181,6 +181,7 @@ fun DrawerContentGrouped(
                 DrawerItem("进程管理器", Icons.Default.Memory) { onDismiss(); vm.openProcessManager() }
                 DrawerItem("全局内容搜索", Icons.Default.Search) { onDismiss(); vm.startContentSearch(File("/storage/emulated/0"), " ") }
                 DrawerItem("任务中心", Icons.Default.CheckCircle) { onDismiss(); vm.openTaskCenter() }
+                DrawerItem("实时内存占用", Icons.Default.Memory) { onDismiss(); vm.openMemoryMonitor() }
             }
 
             // ===== 4. 文件管理 =====

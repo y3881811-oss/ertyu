@@ -198,6 +198,10 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeTts() }
             TtsScreen(vm)
         }
+        com.ertyu.model.MemoryMonitorHolder.state.collectAsState().value.visible -> {
+            BackHandler { vm.closeMemoryMonitor() }
+            MemoryMonitorScreen(vm)
+        }
         ConnectionManagerHolder.visible.collectAsState().value -> {
             BackHandler { vm.closeConnectionManager() }
             ConnectionManagerScreen(vm)
