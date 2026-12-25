@@ -18,7 +18,7 @@ object SafRootStore {
 
     fun all(context: Context): List<SafRoot> {
         val sp = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-        val persisted = sp.persistedUriPermissions
+        val persisted = context.contentResolver.persistedUriPermissions
         val valid = persisted.filter { it.isReadPermission }.map { it.uri }.toSet()
         var raw = sp.getString(KEY_LIST, "") ?: ""
         // 旧版 Termux 单条迁移（不递归调用 add）
