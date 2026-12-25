@@ -20,9 +20,14 @@ fun MainViewModel.openTermuxHome(isLeft: Boolean) {
         return
     }
     val saved = com.ertyu.engine.SafRootStore.loadTermux(context)
-    if (saved != null) {
+    if (saved != null && com.ertyu.engine.SafRootStore.providerAvailable(context, saved)) {
         openDirectory(isLeft, saved)
         return
+    }
+    if (saved != null) {
+        // 旧授权的 provider 已失效（如 Termux 更新/卸载），清除后重新授权
+        com.ertyu.engine.SafRootStore.remove(context, saved)
+        _toast.value = "Termux 授权已失效，请重新选择目录"
     }
     _safRequestState.value = SafRequest(active = true, targetIsLeft = isLeft)
 }
@@ -37,7 +42,9 @@ fun MainViewModel.onSafGranted(uri: Uri, targetIsLeft: Boolean, suggestedName: S
     val context = getApplication<Application>()
     // 从 URI 推断一个可读名称
     val name = suggestedName ?: runCatching {
-        val docId = android.provider.DocumentsContract.getDocumentId(uri)
+        val docId = if (uri.pathSegments.firstOrNull() == "tree")
+            android.provider.DocumentsContract.getTreeDocumentId(uri)
+        else android.provider.DocumentsContract.getDocumentId(uri)
         docId.substringAfterLast(':').substringAfterLast('/').ifBlank { docId }
     }.getOrDefault("授权目录")
     com.ertyu.engine.SafRootStore.add(context, name, uri)

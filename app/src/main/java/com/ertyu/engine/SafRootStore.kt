@@ -36,8 +36,15 @@ object SafRootStore {
             val parts = line.split("\u0002", limit = 2)
             if (parts.size != 2) return@mapNotNull null
             val uri = Uri.parse(parts[1])
-            if (uri in valid) SafRoot(parts[0], uri) else null
+            if (uri in valid && providerAvailable(context, uri)) SafRoot(parts[0], uri) else null
         }
+    }
+
+    /** 检查 SAF URI 的 authority 对应的 provider 是否安装可用 */
+    fun providerAvailable(context: Context, uri: Uri): Boolean {
+        val authority = uri.authority ?: return false
+        val info = context.packageManager.resolveContentProvider(authority, 0) ?: return false
+        return info.enabled
     }
 
     fun add(context: Context, name: String, uri: Uri) {
