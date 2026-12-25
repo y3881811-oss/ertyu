@@ -26,13 +26,13 @@ fun MainViewModel.openTermuxHome(isLeft: Boolean) {
     val saved = com.ertyu.engine.SafRootStore.loadTermux(context)
     viewModelScope.launch {
         // 若 provider 尚未注册，先启动 Termux 并等待其 DocumentsProvider 上线
-        if (com.ertyu.engine.SafRootStore.providerAvailable(context, "content://com.termux.documents/tree/home")) {
+        if (com.ertyu.engine.SafRootStore.providerAvailable(context, Uri.parse("content://com.termux.documents/tree/home"))) {
             // 已可用
         } else {
             runCatching { context.startActivity(launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             var ready = false
             repeat(20) {
-                if (com.ertyu.engine.SafRootStore.providerAvailable(context, "content://com.termux.documents/tree/home")) {
+                if (com.ertyu.engine.SafRootStore.providerAvailable(context, Uri.parse("content://com.termux.documents/tree/home"))) {
                     ready = true
                     return@repeat
                 }
