@@ -188,7 +188,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             } catch (e: Exception) {
-                flow.update { it.copy(isLoading = false, error = e.message) }
+                val msg = if (uri.scheme == "content")
+                    "无法访问该授权目录（${e.message ?: "provider 不可用"}）。若来自其他 App（如 Termux），请先打开该 App 再重试。"
+                else e.message
+                flow.update { it.copy(isLoading = false, error = msg) }
             }
         }
     }

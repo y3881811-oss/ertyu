@@ -1,35 +1,53 @@
 package com.ertyu
 
 import android.app.Application
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import androidx.lifecycle.viewModelScope
 
 /** 通用 SAF 目录授权请求：targetIsLeft 决定授权后打开哪个面板 */
 data class SafRequest(val active: Boolean = false, val targetIsLeft: Boolean = true)
 
 val _safRequestState = MutableStateFlow(SafRequest())
 
-/** 兼容旧的 Termux Home 入口：已授权直接打开，否则弹 SAF */
+/** 兼容旧的 Termux Home 入口：Termux 运行时其 DocumentsProvider 才注册，先拉起再访问 */
 fun MainViewModel.openTermuxHome(isLeft: Boolean) {
     val context = getApplication<Application>()
-    try {
-        context.packageManager.getPackageInfo("com.termux", 0)
-    } catch (e: PackageManager.NameNotFoundException) {
+    val pm = context.packageManager
+    val launchIntent = pm.getLaunchIntentForPackage("com.termux")
+    if (launchIntent == null) {
         _toast.value = "未检测到包名为 com.termux 的应用（UTermux）"
         return
     }
     val saved = com.ertyu.engine.SafRootStore.loadTermux(context)
-    if (saved != null && com.ertyu.engine.SafRootStore.providerAvailable(context, saved)) {
-        openDirectory(isLeft, saved)
-        return
+    viewModelScope.launch {
+        // 若 provider 尚未注册，先启动 Termux 并等待其 DocumentsProvider 上线
+        if (com.ertyu.engine.SafRootStore.providerAvailable(context, "content://com.termux.documents/tree/home")) {
+            // 已可用
+        } else {
+            runCatching { context.startActivity(launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            var ready = false
+            repeat(20) {
+                if (com.ertyu.engine.SafRootStore.providerAvailable(context, "content://com.termux.documents/tree/home")) {
+                    ready = true
+                    return@repeat
+                }
+                delay(300L)
+            }
+            if (!ready && saved == null) {
+                _toast.value = "Termux 已启动，请在弹出的选择器中授权其 home 目录"
+            }
+        }
+        if (saved != null) {
+            openDirectory(isLeft, saved)
+        } else {
+            _safRequestState.value = SafRequest(active = true, targetIsLeft = isLeft)
+        }
     }
-    if (saved != null) {
-        // 旧授权的 provider 已失效（如 Termux 更新/卸载），清除后重新授权
-        com.ertyu.engine.SafRootStore.remove(context, saved)
-        _toast.value = "Termux 授权已失效，请重新选择目录"
-    }
-    _safRequestState.value = SafRequest(active = true, targetIsLeft = isLeft)
 }
 
 /** 通用：请求添加任意 SAF 授权目录 */
