@@ -132,8 +132,7 @@ fun AppRoot(vm: MainViewModel) {
             try {
                 val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 context.contentResolver.takePersistableUriPermission(uri, takeFlags)
-                vm.openDirectory(true, uri)
-                vm.showToast("授权成功")
+                vm.onTermuxSafGranted(uri)
             } catch (e: Exception) {
                 vm.showToast("获取权限失败: ${e.message}")
             }

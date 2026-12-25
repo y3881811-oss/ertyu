@@ -22,7 +22,12 @@ internal val IMAGE_FILE_EXTS = setOf("jpg", "jpeg", "png", "gif", "bmp", "webp")
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
-    internal var engine: FileEngine = DirectFileEngine()
+    // content:// URI（如 Termux Home SAF 授权）自动路由到 SafFileEngine，其它走 base
+    internal var engine: FileEngine = com.ertyu.engine.RoutingFileEngine(app, DirectFileEngine())
+        set(value) {
+            field = if (value is com.ertyu.engine.RoutingFileEngine) value
+                    else com.ertyu.engine.RoutingFileEngine(app, value)
+        }
 
     // ==================== 面板 / 查看器 ====================
     internal val _leftPanel = MutableStateFlow(PanelState())
@@ -175,7 +180,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 flow.update { state ->
                     state.copy(currentUri = uri, rawItems = all, items = process(all, state.sortMode, state.showHidden), isLoading = false, canGoUp = parent != null)
                 }
-                uri.path?.let { p ->
+                if (uri.scheme != "content") uri.path?.let { p ->
                     val f = File(p)
                     if (f.isDirectory) {
                         com.ertyu.engine.BookmarkStore.addRecent(getApplication(), f)

@@ -24,7 +24,7 @@ fun currentHexFile(): java.io.File? = hexFile
 private var hexLoadedBytes = 0
 
 fun MainViewModel.openFile(item: FileItem) {
-    if (!item.isDirectory && item.path.isNotBlank()) {
+    if (!item.isDirectory && item.path.isNotBlank() && item.uri.scheme != "content") {
         com.ertyu.engine.RecentFilesStore.add(java.io.File(item.path))
     }
     val ext = item.name.substringAfterLast('.', "").lowercase()
