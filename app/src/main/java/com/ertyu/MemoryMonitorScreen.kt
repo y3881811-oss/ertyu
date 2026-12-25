@@ -89,6 +89,16 @@ fun MemoryMonitorScreen(vm: MainViewModel) {
                 modifier = Modifier.padding(start = 16.dp))
             Spacer(Modifier.height(8.dp))
 
+            if (!s.partsReliable) {
+                Text(
+                    "当前设备不支持 PSS 分项统计（memtrack 不可用），仅显示总 PSS / RSS 数值。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp)
+                )
+                Spacer(Modifier.height(24.dp))
+            } else {
+
             // 饼图
             Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
                 Canvas(modifier = Modifier.size(200.dp)) {
@@ -130,6 +140,7 @@ fun MemoryMonitorScreen(vm: MainViewModel) {
                     }
                 }
             }
+            } // end else
             Spacer(Modifier.height(24.dp))
         }
     }

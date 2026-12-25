@@ -20,11 +20,30 @@ class SafFileEngine(private val context: Context) : FileEngine {
 
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
 
-    private fun childrenUri(dir: Uri): Uri =
-        DocumentsContract.buildChildDocumentsUriUsingTree(dir, DocumentsContract.getDocumentId(dir))
+    /**
+     * Termux 的 SAF provider 等返回的是 tree/ 根 URI（如 content://com.termux.documents/tree/%2Fdata...），
+     * 而 DocumentsContract.getDocumentId() 只接受 document/ URI，直接调用会抛 "Invalid URI"。
+     * 统一规范化为 document/ URI 再操作。
+     */
+    private fun normalize(uri: Uri): Uri {
+        if (uri.scheme != "content") return uri
+        val segs = uri.pathSegments
+        if (segs.size >= 2 && segs[0] == "tree") {
+            val treeId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
+                ?: return uri
+            return DocumentsContract.buildDocumentUriUsingTree(uri, treeId)
+        }
+        return uri
+    }
+
+    private fun childrenUri(dir: Uri): Uri {
+        val d = normalize(dir)
+        return DocumentsContract.buildChildDocumentsUriUsingTree(d, DocumentsContract.getDocumentId(d))
+    }
 
     private fun parentUri(doc: Uri): Uri? {
-        val id = DocumentsContract.getDocumentId(doc)
+        val d = normalize(doc)
+        val id = DocumentsContract.getDocumentId(d)
         // documentId 形如 "primary:Android/data/com.termux/files/home"
         val sep = id.indexOf(':')
         val pathPart = if (sep >= 0) id.substring(sep + 1) else id
@@ -32,11 +51,12 @@ class SafFileEngine(private val context: Context) : FileEngine {
         if (slash <= 0) return null // 已是树根，没有上级
         val parentId = if (sep >= 0) id.substring(0, sep + 1) + pathPart.substring(0, slash)
                        else pathPart.substring(0, slash)
-        return DocumentsContract.buildDocumentUriUsingTree(doc, parentId)
+        return DocumentsContract.buildDocumentUriUsingTree(d, parentId)
     }
 
     override suspend fun list(uri: Uri): List<FileItem> = withContext(Dispatchers.IO) {
         if (uri.scheme != "content") return@withContext emptyList()
+        val root = normalize(uri)
         val result = ArrayList<FileItem>()
         val children = childrenUri(uri)
         val projection = arrayOf(
@@ -55,7 +75,7 @@ class SafFileEngine(private val context: Context) : FileEngine {
                 val size = c.getLong(3)
                 val modified = c.getLong(4)
                 val flags = c.getInt(5)
-                val docUri = DocumentsContract.buildDocumentUriUsingTree(uri, id)
+                val docUri = DocumentsContract.buildDocumentUriUsingTree(root, id)
                 val isDir = mime == DocumentsContract.Document.MIME_TYPE_DIR ||
                     (flags and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) != 0
                 result.add(
@@ -86,26 +106,26 @@ class SafFileEngine(private val context: Context) : FileEngine {
 
     override fun getDisplayName(uri: Uri): String = runCatching {
         val projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-        context.contentResolver.query(uri, projection, null, null, null)?.use { c ->
+        context.contentResolver.query(normalize(uri), projection, null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         }
-    }.getOrNull() ?: DocumentsContract.getDocumentId(uri).substringAfterLast('/')
+    }.getOrNull() ?: DocumentsContract.getDocumentId(normalize(uri)).substringAfterLast('/')
 
     override suspend fun delete(uri: Uri): Boolean = withContext(Dispatchers.IO) {
-        runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }.isSuccess
+        runCatching { DocumentsContract.deleteDocument(context.contentResolver, normalize(uri)) }.isSuccess
     }
 
     override suspend fun createDirectory(parent: Uri, name: String): Uri? = withContext(Dispatchers.IO) {
         runCatching {
             DocumentsContract.createDocument(
-                context.contentResolver, parent,
+                context.contentResolver, normalize(parent),
                 DocumentsContract.Document.MIME_TYPE_DIR, name
             )
         }.getOrNull()
     }
 
     override suspend fun rename(uri: Uri, newName: String): Uri? = withContext(Dispatchers.IO) {
-        runCatching { DocumentsContract.renameDocument(context.contentResolver, uri, newName) }.getOrNull()
+        runCatching { DocumentsContract.renameDocument(context.contentResolver, normalize(uri), newName) }.getOrNull()
     }
 
     override suspend fun copy(source: Uri, targetDir: Uri, onProgress: (TransferProgress) -> Unit): Boolean =
@@ -121,7 +141,7 @@ class SafFileEngine(private val context: Context) : FileEngine {
             val name = getDisplayName(source)
             val mime = context.contentResolver.getType(source)
                 ?: DocumentsContract.Document.MIME_TYPE_DIR
-            val dest = DocumentsContract.createDocument(context.contentResolver, targetDir, mime, name)
+            val dest = DocumentsContract.createDocument(context.contentResolver, normalize(targetDir), mime, name)
                 ?: return@runCatching false
             if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                 list(source).forEach { child ->
@@ -129,7 +149,7 @@ class SafFileEngine(private val context: Context) : FileEngine {
                 }
                 if (isMove) delete(source)
             } else {
-                context.contentResolver.openInputStream(source)?.use { input ->
+                context.contentResolver.openInputStream(normalize(source))?.use { input ->
                     context.contentResolver.openOutputStream(dest)?.use { out ->
                         val buf = ByteArray(64 * 1024)
                         while (true) {
@@ -148,13 +168,13 @@ class SafFileEngine(private val context: Context) : FileEngine {
 
     override suspend fun readText(uri: Uri): String? = withContext(Dispatchers.IO) {
         runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            context.contentResolver.openInputStream(normalize(uri))?.bufferedReader()?.use { it.readText() }
         }.getOrNull()
     }
 
     override suspend fun writeText(uri: Uri, content: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
-            context.contentResolver.openOutputStream(uri)?.use {
+            context.contentResolver.openOutputStream(normalize(uri))?.use {
                 it.write(content.toByteArray(Charsets.UTF_8))
             } != null
         }.getOrDefault(false)
