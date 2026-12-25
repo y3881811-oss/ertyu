@@ -24,8 +24,14 @@ class SafFileEngine(private val context: Context) : FileEngine {
         DocumentsContract.buildChildDocumentsUriUsingTree(dir, DocumentsContract.getDocumentId(dir))
 
     private fun parentUri(doc: Uri): Uri? {
-        val parentId = DocumentsContract.getParentDocumentId(context.contentResolver,
-            DocumentsContract.getDocumentId(doc)) ?: return null
+        val id = DocumentsContract.getDocumentId(doc)
+        // documentId 形如 "primary:Android/data/com.termux/files/home"
+        val sep = id.indexOf(':')
+        val pathPart = if (sep >= 0) id.substring(sep + 1) else id
+        val slash = pathPart.lastIndexOf('/')
+        if (slash <= 0) return null // 已是树根，没有上级
+        val parentId = if (sep >= 0) id.substring(0, sep + 1) + pathPart.substring(0, slash)
+                       else pathPart.substring(0, slash)
         return DocumentsContract.buildDocumentUriUsingTree(doc, parentId)
     }
 

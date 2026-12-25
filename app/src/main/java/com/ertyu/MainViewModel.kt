@@ -26,7 +26,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     internal var engine: FileEngine = com.ertyu.engine.RoutingFileEngine(app, DirectFileEngine())
         set(value) {
             field = if (value is com.ertyu.engine.RoutingFileEngine) value
-                    else com.ertyu.engine.RoutingFileEngine(app, value)
+                    else com.ertyu.engine.RoutingFileEngine(getApplication<Application>(), value)
         }
 
     // ==================== 面板 / 查看器 ====================
