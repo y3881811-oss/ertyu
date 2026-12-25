@@ -4,28 +4,62 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 
-/** 保存 Termux Home 的 SAF 授权树 URI（带持久化权限，下次直接打开免重复选目录） */
+data class SafRoot(val name: String, val uri: Uri)
+
+/**
+ * 通用 SAF 授权目录管理：可保存多个已授权目录树（Termux Home、其它支持 SAF 的 App 目录等）。
+ * 兼容旧版单条 Termux 键（首次读取自动迁移）。
+ */
 object SafRootStore {
     private const val PREF = "eyu_saf_roots"
     private const val KEY_TERMUX = "termux_tree"
+    private const val KEY_LIST = "roots"
+    private const val DELIM = "\u0001"
 
-    fun saveTermux(context: Context, uri: Uri) {
-        context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-            .edit().putString(KEY_TERMUX, uri.toString()).apply()
+    fun all(context: Context): List<SafRoot> {
+        val sp = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+        val persisted = sp.persistedUriPermissions
+        val valid = persisted.filter { it.isReadPermission }.map { it.uri }.toSet()
+        var raw = sp.getString(KEY_LIST, "") ?: ""
+        // 旧版 Termux 单条迁移（不递归调用 add）
+        val legacy = sp.getString(KEY_TERMUX, null)
+        if (legacy != null) {
+            val u = Uri.parse(legacy)
+            if (u in valid && !raw.contains(u.toString())) {
+                val entry = "Termux Home\u0002$u"
+                raw = if (raw.isBlank()) entry else raw + DELIM + entry
+                sp.edit().putString(KEY_LIST, raw).apply()
+            }
+            sp.edit().remove(KEY_TERMUX).apply()
+        }
+        return raw.split(DELIM).filter { it.isNotBlank() }.mapNotNull { line ->
+            val parts = line.split("\u0002", limit = 2)
+            if (parts.size != 2) return@mapNotNull null
+            val uri = Uri.parse(parts[1])
+            if (uri in valid) SafRoot(parts[0], uri) else null
+        }
     }
 
-    fun loadTermux(context: Context): Uri? {
-        val raw = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-            .getString(KEY_TERMUX, null) ?: return null
-        return runCatching {
-            val uri = Uri.parse(raw)
-            // 确认持久化权限仍在
-            val flags = context.contentResolver.getPersistedUriPermissions()
-            if (flags.any { it.uri == uri && it.isReadPermission }) uri else null
-        }.getOrNull()
+    fun add(context: Context, name: String, uri: Uri) {
+        val list = all(context).filterNot { it.uri == uri } + SafRoot(name, uri)
+        save(context, list)
     }
 
-    fun clearTermux(context: Context) {
-        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().remove(KEY_TERMUX).apply()
+    fun remove(context: Context, uri: Uri) {
+        save(context, all(context).filterNot { it.uri == uri })
+        runCatching {
+            context.contentResolver.releasePersistableUriPermission(
+                uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        }
+    }
+
+    fun loadTermux(context: Context): Uri? =
+        all(context).firstOrNull { it.name == "Termux Home" }?.uri
+
+    private fun save(context: Context, list: List<SafRoot>) {
+        val raw = list.joinToString(DELIM) { it.name + "\u0002" + it.uri.toString() }
+        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_LIST, raw).apply()
     }
 }

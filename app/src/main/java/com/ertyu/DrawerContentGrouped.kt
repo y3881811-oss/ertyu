@@ -119,6 +119,7 @@ fun DrawerContentGrouped(
 
             // ===== 1. 存储位置 =====
             DrawerGroup("存储位置", Icons.Default.SdCard) {
+                DrawerItem("SAF 授权目录…", Icons.Default.Link) { onDismiss(); com.ertyu.model.SafManagerHolder.visible.value = true }
                 volumes.forEach { vol ->
                     DrawerItem(vol.name, if (vol.isInternal) Icons.Default.PhoneAndroid else Icons.Default.SdCard) {
                         onDismiss()

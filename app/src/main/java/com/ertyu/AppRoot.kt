@@ -124,7 +124,7 @@ fun AppRoot(vm: MainViewModel) {
     val contentSearchState by vm.contentSearchState.collectAsState()
     val duplicateScanState by vm.duplicateScanState.collectAsState()
 
-    // ================== SAF 授权逻辑 ==================
+    // ================== SAF 授权逻辑（通用） ==================
     val safLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
@@ -132,7 +132,7 @@ fun AppRoot(vm: MainViewModel) {
             try {
                 val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 context.contentResolver.takePersistableUriPermission(uri, takeFlags)
-                vm.onTermuxSafGranted(uri)
+                vm.onSafGranted(uri, _safRequestState.value.targetIsLeft)
             } catch (e: Exception) {
                 vm.showToast("获取权限失败: ${e.message}")
             }
@@ -141,9 +141,9 @@ fun AppRoot(vm: MainViewModel) {
         }
     }
 
-    val needSafAuth by _termuxSafRequestState.collectAsState()
-    LaunchedEffect(needSafAuth) {
-        if (needSafAuth) {
+    val safRequest by _safRequestState.collectAsState()
+    LaunchedEffect(safRequest.active) {
+        if (safRequest.active) {
             vm.dismissTermuxSafRequest()
             safLauncher.launch(null)
         }
@@ -200,6 +200,10 @@ fun AppRoot(vm: MainViewModel) {
         com.ertyu.model.MemoryMonitorHolder.state.collectAsState().value.visible -> {
             BackHandler { vm.closeMemoryMonitor() }
             MemoryMonitorScreen(vm)
+        }
+        com.ertyu.model.SafManagerHolder.visible.collectAsState().value -> {
+            BackHandler { com.ertyu.model.SafManagerHolder.visible.value = false }
+            SafManagerScreen(vm)
         }
         ConnectionManagerHolder.visible.collectAsState().value -> {
             BackHandler { vm.closeConnectionManager() }
