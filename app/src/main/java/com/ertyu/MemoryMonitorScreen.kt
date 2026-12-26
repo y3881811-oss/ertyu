@@ -159,10 +159,10 @@ private fun Metric(label: String, kb: Long, modifier: Modifier) {
     }
 }
 
+/** 输入单位是 KB（getMemoryStat / ActivityManager / VmRSS 均为 KB） */
 private fun splitKb(kb: Long): Pair<String, String> = when {
-    kb >= 1024 * 1024 -> String.format("%.2f", kb / 1024f / 1024f) to "MB"
-    kb >= 1024 -> String.format("%.0f", kb / 1024f) to "KB"
-    else -> "$kb" to "B"
+    kb >= 1024 -> String.format("%.1f", kb / 1024f) to "MB"
+    else -> "$kb" to "KB"
 }
 
 private fun kbText(kb: Long): String {
