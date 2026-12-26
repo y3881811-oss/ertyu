@@ -72,6 +72,11 @@ fun FilePanel(
     val coroutineScope = rememberCoroutineScope()
 
     var showSelectionSheet by remember { mutableStateOf(false) }
+    // 三个点点击：进入编辑模式（选中该项）并弹出文件操作菜单
+    val openItemActionSheet: (com.ertyu.model.FileItem) -> Unit = { item ->
+        vm.enterSelection(isLeft, item.uriString)
+        showSelectionSheet = true
+    }
     var pullRefreshing by remember { mutableStateOf(false) }
     // 面板重新加载完成后收起下拉刷新指示器
     LaunchedEffect(state.isLoading) {
@@ -348,7 +353,7 @@ fun FilePanel(
                                 vm.toggleSelection(isLeft, item.uriString)
                             }
                         },
-                        onMoreClick = { vm.openActionDialog(isLeft, it) }
+                        onMoreClick = { openItemActionSheet(it) }
                     )
                 }
                 groupEnabled -> {
@@ -370,7 +375,7 @@ fun FilePanel(
                                 vm.toggleSelection(isLeft, item.uriString)
                             }
                         },
-                        onMoreClick = { vm.openActionDialog(isLeft, it) }
+                        onMoreClick = { openItemActionSheet(it) }
                     )
                 }
                 else -> {
@@ -419,7 +424,7 @@ fun FilePanel(
                                         vm.toggleSelection(isLeft, item.uriString)
                                     }
                                 },
-                                onMoreClick = { vm.openActionDialog(isLeft, item) }
+                                onMoreClick = { openItemActionSheet(item) }
                             )
                         }
                     }
