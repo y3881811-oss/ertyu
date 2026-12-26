@@ -186,7 +186,8 @@ fun ArchiveViewerScreen(vm: MainViewModel) {
                             actionTarget = null
                         }) { Text("预览图片") }
                     }
-                    if (com.ertyu.engine.ZipTextEditor.supports(File(state.archivePath)) &&
+                    if ((com.ertyu.engine.ZipTextEditor.supports(File(state.archivePath)) ||
+                                com.ertyu.engine.EncryptedTextEditor.supports(File(state.archivePath))) &&
                         com.ertyu.engine.ZipTextEditor.isTextEntry(entry.path)
                     ) {
                         TextButton(onClick = {

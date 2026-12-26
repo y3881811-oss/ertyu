@@ -19,7 +19,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.History
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +47,9 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun BookmarkScreen(vm: MainViewModel) {
     val state by vm.bookmarkPanelState.collectAsState()
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri -> if (uri != null) vm.importBookmarks(uri) }
 
     Scaffold(
         topBar = {
@@ -60,6 +67,13 @@ fun BookmarkScreen(vm: MainViewModel) {
                     if (state.showRecents && state.recents.isNotEmpty()) {
                         IconButton(onClick = { vm.clearRecents() }) {
                             Icon(Icons.Default.Delete, contentDescription = "清空")
+                        }
+                    } else if (!state.showRecents) {
+                        IconButton(onClick = { importLauncher.launch("application/json") }) {
+                            Icon(Icons.Default.FileUpload, contentDescription = "导入书签")
+                        }
+                        IconButton(onClick = { vm.exportBookmarks() }) {
+                            Icon(Icons.Default.FileDownload, contentDescription = "导出书签")
                         }
                     }
                 }

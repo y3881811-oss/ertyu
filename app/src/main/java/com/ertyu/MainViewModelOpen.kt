@@ -24,7 +24,7 @@ fun currentHexFile(): java.io.File? = hexFile
 private var hexLoadedBytes = 0
 
 fun MainViewModel.openFile(item: FileItem) {
-    if (!item.isDirectory && item.path.isNotBlank()) {
+    if (!item.isDirectory && item.path.isNotBlank() && item.uri.scheme != "content") {
         com.ertyu.engine.RecentFilesStore.add(java.io.File(item.path))
     }
     val ext = item.name.substringAfterLast('.', "").lowercase()
@@ -35,6 +35,11 @@ fun MainViewModel.openFile(item: FileItem) {
         ext in IMAGE_FILE_EXTS -> openInImageViewer(item)
         ext == "pdf" -> openPdf(item)
         com.ertyu.engine.OfficeDocExts.isOfficeDoc(item.name) -> showOpenWith(item)
+        // Termux 配置文件 / 无扩展名脚本等：已知文本名或内容探测为文本时直接用编辑器打开
+        !item.isDirectory && item.uri.scheme != "content" &&
+            (com.ertyu.engine.TextFileDetector.knownText(item.name, false) ||
+                (com.ertyu.engine.TextFileDetector.looksLikeText(item.name, false) &&
+                    com.ertyu.engine.TextFileDetector.isProbablyText(java.io.File(item.path)))) -> openInEditor(item)
     }
 }
 

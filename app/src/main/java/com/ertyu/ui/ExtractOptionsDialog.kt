@@ -59,9 +59,11 @@ fun ExtractOptionsDialog(vm: MainViewModel) {
                 }) {
                     Text("解压到指定文件夹…", style = MaterialTheme.typography.bodyMedium)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { toOtherPanel = !toOtherPanel }) {
-                    Checkbox(checked = toOtherPanel, onCheckedChange = { toOtherPanel = it })
-                    Text("解压到另一窗口路径")
+                if (com.ertyu.model.ArchiveOptionsHolder.dualPanel.collectAsState().value) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { toOtherPanel = !toOtherPanel }) {
+                        Checkbox(checked = toOtherPanel, onCheckedChange = { toOtherPanel = it })
+                        Text("解压到另一窗口路径")
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { deleteSource = !deleteSource }) {
                     Checkbox(checked = deleteSource, onCheckedChange = { deleteSource = it })

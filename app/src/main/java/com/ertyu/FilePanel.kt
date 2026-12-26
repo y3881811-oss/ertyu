@@ -1,5 +1,7 @@
 package com.ertyu
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -48,6 +50,7 @@ private val SPLIT_APK_EXTS = setOf("apks", "xapk", "apkm")
 fun FilePanel(
     isLeft: Boolean,
     isCompact: Boolean = false,
+    dualPanel: Boolean = true,
     vm: MainViewModel,
     onSwitchPanel: (() -> Unit)? = null,
     onOpenDrawer: () -> Unit,
@@ -55,6 +58,8 @@ fun FilePanel(
 ) {
     val panelFlow = if (isLeft) vm.leftPanel else vm.rightPanel
     val state by panelFlow.collectAsState()
+    val tabs by (if (isLeft) TabManager.leftTabList else TabManager.rightTabList).collectAsState()
+    val activeTabIndex by (if (isLeft) TabManager.leftActiveIndex else TabManager.rightActiveIndex).collectAsState()
     val settings by vm.settingsState.collectAsState()
     val conflictState by vm.fileConflictState.collectAsState()
     val clipboard by vm.fileClipboardState.collectAsState()
@@ -69,6 +74,11 @@ fun FilePanel(
     val coroutineScope = rememberCoroutineScope()
 
     var showSelectionSheet by remember { mutableStateOf(false) }
+    // 三个点点击：进入编辑模式（选中该项）并弹出文件操作菜单
+    val openItemActionSheet: (com.ertyu.model.FileItem) -> Unit = { item ->
+        vm.enterSelection(isLeft, item.uriString)
+        showSelectionSheet = true
+    }
     var pullRefreshing by remember { mutableStateOf(false) }
     // 面板重新加载完成后收起下拉刷新指示器
     LaunchedEffect(state.isLoading) {
@@ -87,10 +97,14 @@ fun FilePanel(
     val onlyStarred by com.ertyu.engine.FileTagStore.onlyStarred.collectAsState()
     val starredSet by com.ertyu.engine.FileTagStore.starred.collectAsState()
     val pinnedSet by com.ertyu.engine.PinnedFolderStore.pinned.collectAsState()
-    val shownItems = remember(state.items, hiddenExts, hiddenExtEnabled, onlyStarred, starredSet, pinnedSet) {
+    val panelFilter by com.ertyu.model.PanelFilterHolder.flow(isLeft).collectAsState()
+    var filterExpanded by remember { mutableStateOf(false) }
+    val showFilterBar = filterExpanded || panelFilter.isNotBlank()
+    val shownItems = remember(state.items, hiddenExts, hiddenExtEnabled, onlyStarred, starredSet, pinnedSet, panelFilter) {
         state.items.filter { item ->
             (!onlyStarred || starredSet.contains(item.path)) &&
-                (item.isDirectory || !HiddenExtHolder.isHidden(item.name))
+                (item.isDirectory || !HiddenExtHolder.isHidden(item.name)) &&
+                (panelFilter.isBlank() || item.name.contains(panelFilter, ignoreCase = true))
         }.let { list ->
             // 置顶文件夹：只对当前目录的直接子项生效
             val parent = state.currentUri?.path?.trimEnd('/') ?: ""
@@ -202,9 +216,68 @@ fun FilePanel(
             showHidden = state.showHidden,
             showSwitch = onSwitchPanel != null,
             onSwitchPanel = { onSwitchPanel?.invoke() },
-            onOpenDrawer = onOpenDrawer
+            onOpenDrawer = onOpenDrawer,
+            onToggleFilter = {
+                if (panelFilter.isNotBlank()) {
+                    com.ertyu.model.PanelFilterHolder.clear(isLeft)
+                    filterExpanded = false
+                } else {
+                    filterExpanded = !filterExpanded
+                }
+            },
+            filterActive = panelFilter.isNotBlank() || filterExpanded
         )
+        // 标签页栏：切换 / 新建 / 关闭标签
+        FileTabBar(
+            isLeft = isLeft,
+            tabs = tabs,
+            activeIndex = activeTabIndex,
+            currentState = state,
+            vm = vm
+        )
+        // 当前目录就地过滤条（默认收起，点工具栏「过滤」展开；有筛选词时保持显示）
+        if (showFilterBar) {
+            androidx.compose.material3.OutlinedTextField(
+                value = panelFilter,
+                onValueChange = { com.ertyu.model.PanelFilterHolder.set(isLeft, it) },
+                label = { Text("过滤当前目录（${shownItems.size}/${state.items.size}）") },
+                singleLine = true,
+                leadingIcon = {
+                    androidx.compose.material3.IconButton(onClick = {
+                        com.ertyu.model.PanelFilterHolder.clear(isLeft)
+                        filterExpanded = false
+                    }) {
+                        androidx.compose.material3.Icon(
+                            Icons.Default.Close,
+                            contentDescription = "清除并收起过滤"
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                textStyle = MaterialTheme.typography.bodySmall
+            )
+        }
         HorizontalDivider()
+
+        // 选中项实时统计（多选模式）
+        if (state.isSelectionMode) {
+            val selItems = state.items.filter { it.uriString in state.selectedUris }
+            val selBytes = selItems.filter { !it.isDirectory }.sumOf { it.size }
+            val selDirs = selItems.count { it.isDirectory }
+            Row(
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "已选 ${selItems.size} 项 · 文件 ${ItemSizeEngine.format(selBytes)}${
+                        if (selDirs > 0) " · 文件夹 $selDirs" else ""
+                    }",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
 
         if (hiddenCount > 0) {
             Row(
@@ -290,7 +363,7 @@ fun FilePanel(
                                 vm.toggleSelection(isLeft, item.uriString)
                             }
                         },
-                        onMoreClick = { vm.openActionDialog(isLeft, it) }
+                        onMoreClick = { openItemActionSheet(it) }
                     )
                 }
                 groupEnabled -> {
@@ -312,7 +385,7 @@ fun FilePanel(
                                 vm.toggleSelection(isLeft, item.uriString)
                             }
                         },
-                        onMoreClick = { vm.openActionDialog(isLeft, it) }
+                        onMoreClick = { openItemActionSheet(it) }
                     )
                 }
                 else -> {
@@ -361,7 +434,7 @@ fun FilePanel(
                                         vm.toggleSelection(isLeft, item.uriString)
                                     }
                                 },
-                                onMoreClick = { vm.openActionDialog(isLeft, item) }
+                                onMoreClick = { openItemActionSheet(item) }
                             )
                         }
                     }
@@ -385,6 +458,7 @@ fun FilePanel(
             selectedItems = selectedItems,
             defaultUseTrash = settings.useRecycleBin,
             hasClipboardItems = !clipboard.isEmpty,
+            dualPanel = dualPanel,
             onDismiss = { showSelectionSheet = false },
             onSelectAll = { vm.selectAll(isLeft) },
             onInvertSelection = { vm.invertSelection(isLeft) },
@@ -448,12 +522,14 @@ fun FilePanel(
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },
-            onMerge = { item -> vm.openMergeDialog(item) }
+            onMerge = { item -> vm.openMergeDialog(item) },
+            onOpenInEditor = { item -> vm.openInEditor(item) }
         )
 
         // ================== 挂载新弹窗 ==================
         FileConflictDialog(state = conflictState, onDismiss = { vm.clearConflictState() })
         BatchMkdirDialog(vm)
+        BatchNewFileDialog(vm)
         PermissionDialog(vm)
         BatchImageDialog(vm)
         AudioTagDialog(vm)
@@ -468,6 +544,7 @@ fun FilePanel(
         CompressSplitDialog(vm)
         NoteDialog(vm)
         FolderTemplateDialog(vm)
+        FileTemplateDialog(vm)
         SelectByTypeDialog(vm)
         BatchExtractPwdDialog(vm)
         MoveToDialog(vm)

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Android
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
@@ -117,6 +119,7 @@ fun DrawerContentGrouped(
 
             // ===== 1. 存储位置 =====
             DrawerGroup("存储位置", Icons.Default.SdCard) {
+                DrawerItem("SAF 授权目录…", Icons.Default.Link) { onDismiss(); com.ertyu.model.SafManagerHolder.visible.value = true }
                 volumes.forEach { vol ->
                     DrawerItem(vol.name, if (vol.isInternal) Icons.Default.PhoneAndroid else Icons.Default.SdCard) {
                         onDismiss()
@@ -147,6 +150,7 @@ fun DrawerContentGrouped(
 
             // ===== 2. 网络与远程 =====
             DrawerGroup("网络与远程", Icons.Default.Cloud) {
+                DrawerItem("连接管理（已保存）", Icons.Default.Link) { onDismiss(); vm.openConnectionManager() }
                 DrawerItem("连接 SMB 共享", Icons.Default.Storage) { onDismiss(); vm.openSmbDialog() }
                 DrawerItem("连接 SFTP 服务器", Icons.Default.Cloud) { onDismiss(); vm.openSftp() }
                 DrawerItem("连接 FTP 服务器", Icons.Default.Cloud) { onDismiss(); vm.openFtp() }
@@ -178,10 +182,12 @@ fun DrawerContentGrouped(
                 DrawerItem("进程管理器", Icons.Default.Memory) { onDismiss(); vm.openProcessManager() }
                 DrawerItem("全局内容搜索", Icons.Default.Search) { onDismiss(); vm.startContentSearch(File("/storage/emulated/0"), " ") }
                 DrawerItem("任务中心", Icons.Default.CheckCircle) { onDismiss(); vm.openTaskCenter() }
+                DrawerItem("实时内存占用", Icons.Default.Memory) { onDismiss(); vm.openMemoryMonitor() }
             }
 
             // ===== 4. 文件管理 =====
             DrawerGroup("文件管理", Icons.Default.Folder) {
+                DrawerItem("新建文件（模板）", Icons.Default.CreateNewFolder) { onDismiss(); vm.openFileTemplate(true) }
                 DrawerItem("重复文件清理", Icons.Default.DeleteSweep) {
                     onDismiss(); vm.closeDuplicateScan(); vm.startDuplicateScan(File("/storage/emulated/0"))
                 }
@@ -191,9 +197,11 @@ fun DrawerContentGrouped(
                     vm.leftPanel.value.currentUri?.path?.let { vm.openDirTree(File(it)) } ?: vm.showToast("当前目录不可用")
                 }
                 DrawerItem("书签 / 最近访问", Icons.Default.Bookmark) { onDismiss(); vm.openBookmarkPanel(true) }
+                DrawerItem("智能文件夹", Icons.Default.FolderSpecial) { onDismiss(); vm.openSearch(true) }
                 DrawerItem("已安装应用", Icons.Default.Apps) { onDismiss(); vm.openInstalledApps() }
                 DrawerItem("最近打开的文件", Icons.Default.History) { onDismiss(); vm.openRecentFiles() }
                 DrawerItem("批量新建文件夹", Icons.Default.CreateNewFolder) { onDismiss(); vm.openBatchMkdir(true) }
+                DrawerItem("批量新建文件", Icons.AutoMirrored.Filled.NoteAdd) { onDismiss(); vm.openBatchNewFile(true) }
                 DrawerItem(if (onlyStarredOn) "只看星标：开" else "只看星标：关", Icons.Default.Star) {
                     onDismiss(); vm.setOnlyStarred(!onlyStarredOn)
                 }

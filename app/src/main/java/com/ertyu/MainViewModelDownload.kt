@@ -18,6 +18,10 @@ fun MainViewModel.updateDownloadName(name: String) {
     DownloadHolder.state.update { it.copy(fileName = name) }
 }
 
+fun MainViewModel.updateDownloadThreads(threads: Int) {
+    DownloadHolder.state.update { it.copy(threads = threads.coerceIn(1, 512)) }
+}
+
 fun MainViewModel.startUrlDownload() {
     val st = DownloadHolder.state.value
     if (st.url.isBlank() || !st.url.startsWith("http", ignoreCase = true)) {
@@ -37,9 +41,11 @@ fun MainViewModel.startUrlDownload() {
         return
     }
     viewModelScope.launch {
-        DownloadHolder.state.update { it.copy(downloading = true, done = 0, total = 0, message = "") }
+        DownloadHolder.state.update { it.copy(downloading = true, done = 0, total = 0, detectedThreads = 0, message = "") }
         val r = DownloadEngine.download(st.url, dest, { done, total ->
             DownloadHolder.state.update { it.copy(done = done, total = total) }
+        }, threads = st.threads, onThreadsResolved = { n ->
+            DownloadHolder.state.update { it.copy(detectedThreads = n) }
         })
         DownloadHolder.state.update { it.copy(downloading = false) }
         r.onSuccess {

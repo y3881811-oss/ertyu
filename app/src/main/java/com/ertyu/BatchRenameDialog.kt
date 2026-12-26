@@ -1,5 +1,6 @@
 package com.ertyu
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,8 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ertyu.model.NumberPosition
+import com.ertyu.model.RenamePresetHolder
 
 @Composable
 fun BatchRenameDialog(vm: MainViewModel) {
@@ -41,6 +49,35 @@ fun BatchRenameDialog(vm: MainViewModel) {
                     .heightIn(max = 500.dp)
                     .verticalScroll(rememberScrollState())
             ) {
+                // 规则预设：一键套用 / 保存当前规则 / 删除
+                val presets by RenamePresetHolder.items.collectAsState()
+                Text("规则预设", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    presets.forEach { p ->
+                        FilterChip(
+                            selected = false,
+                            onClick = { vm.applyRenamePreset(p) },
+                            label = { Text(p.name) },
+                            trailingIcon = {
+                                IconButton(onClick = { vm.deleteRenamePreset(p.name) }) {
+                                    Icon(Icons.Default.Close, contentDescription = "删除预设", modifier = Modifier.height(16.dp))
+                                }
+                            }
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    FilterChip(
+                        selected = false,
+                        onClick = { vm.requestSaveRenamePreset() },
+                        label = { Text("+ 保存当前规则") },
+                        leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.height(16.dp)) }
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+
                 // 前缀 / 后缀
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
@@ -213,4 +250,30 @@ fun BatchRenameDialog(vm: MainViewModel) {
             }
         }
     )
+
+    // 保存规则预设：命名弹窗
+    val prompt by RenamePresetPromptHolder.state.collectAsState()
+    if (prompt.visible) {
+        AlertDialog(
+            onDismissRequest = { vm.dismissRenamePreset() },
+            title = { Text("保存规则预设") },
+            text = {
+                OutlinedTextField(
+                    value = prompt.editingName,
+                    onValueChange = { vm.updateRenamePresetName(it) },
+                    label = { Text("预设名称") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.confirmSaveRenamePreset() }, enabled = prompt.editingName.isNotBlank()) {
+                    Text("保存")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { vm.dismissRenamePreset() }) { Text("取消") }
+            }
+        )
+    }
 }

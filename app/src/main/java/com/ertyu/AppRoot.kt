@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -123,7 +124,7 @@ fun AppRoot(vm: MainViewModel) {
     val contentSearchState by vm.contentSearchState.collectAsState()
     val duplicateScanState by vm.duplicateScanState.collectAsState()
 
-    // ================== SAF 授权逻辑 ==================
+    // ================== SAF 授权逻辑（通用） ==================
     val safLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
@@ -131,8 +132,7 @@ fun AppRoot(vm: MainViewModel) {
             try {
                 val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 context.contentResolver.takePersistableUriPermission(uri, takeFlags)
-                vm.openDirectory(true, uri)
-                vm.showToast("授权成功")
+                vm.onSafGranted(uri, _safRequestState.value.targetIsLeft)
             } catch (e: Exception) {
                 vm.showToast("获取权限失败: ${e.message}")
             }
@@ -141,9 +141,9 @@ fun AppRoot(vm: MainViewModel) {
         }
     }
 
-    val needSafAuth by _termuxSafRequestState.collectAsState()
-    LaunchedEffect(needSafAuth) {
-        if (needSafAuth) {
+    val safRequest by _safRequestState.collectAsState()
+    LaunchedEffect(safRequest.active) {
+        if (safRequest.active) {
             vm.dismissTermuxSafRequest()
             safLauncher.launch(null)
         }
@@ -196,6 +196,18 @@ fun AppRoot(vm: MainViewModel) {
         TtsHolder.state.collectAsState().value.visible -> {
             BackHandler { vm.closeTts() }
             TtsScreen(vm)
+        }
+        com.ertyu.model.MemoryMonitorHolder.state.collectAsState().value.visible -> {
+            BackHandler { vm.closeMemoryMonitor() }
+            MemoryMonitorScreen(vm)
+        }
+        com.ertyu.model.SafManagerHolder.visible.collectAsState().value -> {
+            BackHandler { com.ertyu.model.SafManagerHolder.visible.value = false }
+            SafManagerScreen(vm)
+        }
+        ConnectionManagerHolder.visible.collectAsState().value -> {
+            BackHandler { vm.closeConnectionManager() }
+            ConnectionManagerScreen(vm)
         }
         AppLockHolder.state.collectAsState().value.locked -> {
             AppLockScreen(vm)
@@ -413,6 +425,18 @@ fun AppRoot(vm: MainViewModel) {
         
         // --- 默认：主文件浏览界面 ---
         else -> {
+            // 双击返回键退出：只在主浏览界面生效，2 秒内再按一次才真正退出
+            val lastBack = remember { java.util.concurrent.atomic.AtomicLong(0L) }
+            val activity = LocalContext.current as? android.app.Activity
+            BackHandler {
+                val now = System.currentTimeMillis()
+                if (now - lastBack.get() < 2000L) {
+                    activity?.finish()
+                } else {
+                    lastBack.set(now)
+                    vm.showToast("再按一次返回键退出")
+                }
+            }
             MainScreen(vm)
         }
     }

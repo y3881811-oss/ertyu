@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.ertyu.engine.SearchHistoryStore
 import com.ertyu.model.FileItem
 import com.ertyu.model.FileKindFilter
+import com.ertyu.model.SavedSearchHolder
 import com.ertyu.model.SearchFilter
 import com.ertyu.model.SearchHistoryHolder
 
@@ -79,6 +81,9 @@ fun SearchScreen(vm: MainViewModel) {
                         IconButton(onClick = { vm.exportSearchResults() }, enabled = state.results.isNotEmpty()) {
                             Icon(Icons.Default.Save, contentDescription = "导出结果")
                         }
+                        IconButton(onClick = { vm.requestSaveSearch() }, enabled = state.query.isNotBlank()) {
+                            Icon(Icons.Default.FolderSpecial, contentDescription = "保存为智能文件夹")
+                        }
                         IconButton(onClick = { vm.startSearch() }) {
                             Icon(Icons.Default.Search, contentDescription = "搜索")
                         }
@@ -108,7 +113,7 @@ fun SearchScreen(vm: MainViewModel) {
                 state.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("错误: ${state.error}")
                 }
-                state.query.isBlank() -> SearchHistoryBlock(vm)
+                state.query.isBlank() -> SavedSearchAndHistoryBlock(vm)
                 state.results.isEmpty() && !state.isSearching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = if (state.filter.isDefault) "未找到匹配的文件" else "没有符合过滤条件的结果",
@@ -132,6 +137,37 @@ fun SearchScreen(vm: MainViewModel) {
                         )
                     }
                 }
+            }
+
+            // 保存为智能文件夹：命名对话框
+            val prompt by SavedSearchPromptHolder.state.collectAsState()
+            if (prompt.visible) {
+                AlertDialog(
+                    onDismissRequest = { vm.dismissSaveSearch() },
+                    title = { Text("保存为智能文件夹") },
+                    text = {
+                        Column {
+                            Text("保存当前搜索条件，以后一键重放", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = prompt.editingName,
+                                onValueChange = { vm.updateSavedSearchName(it) },
+                                label = { Text("名称") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { vm.confirmSaveSearch() }, enabled = prompt.editingName.isNotBlank()) {
+                            Text("保存")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { vm.dismissSaveSearch() }) { Text("取消") }
+                    }
+                )
             }
         }
     }
@@ -312,6 +348,86 @@ private fun highlight(text: String, query: String) = buildAnnotatedString {
     }
 }
 
+
+/** 智能文件夹 + 最近搜索（关键词为空时显示） */
+@Composable
+private fun SavedSearchAndHistoryBlock(vm: MainViewModel) {
+    val saved by SavedSearchHolder.items.collectAsState()
+    val history by SearchHistoryHolder.items.collectAsState()
+    val context = LocalContext.current
+
+    if (saved.isEmpty() && history.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("输入关键词开始搜索，或先保存一个智能文件夹", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
+
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (saved.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("智能文件夹", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                }
+            }
+            items(saved, key = { "s_${it.name}" }) { s ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { vm.applySavedSearch(s) }
+                        .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.FolderSpecial, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(s.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                        Text(s.summary, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                    }
+                    IconButton(onClick = { vm.deleteSavedSearch(s.name) }) {
+                        Icon(Icons.Default.Close, contentDescription = "删除智能文件夹")
+                    }
+                }
+                HorizontalDivider()
+            }
+        }
+        if (history.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("最近搜索", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                }
+            }
+            items(history, key = { "h_$it" }) { q ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        vm.updateSearchQuery(q); vm.startSearch()
+                    }.padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Search, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(10.dp))
+                    Text(q, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { SearchHistoryStore.remove(context, q) }) {
+                        Icon(Icons.Default.Close, contentDescription = "删除这条历史")
+                    }
+                }
+                HorizontalDivider()
+            }
+        }
+    }
+}
 
 @Composable
 private fun SearchHistoryBlock(vm: MainViewModel) {

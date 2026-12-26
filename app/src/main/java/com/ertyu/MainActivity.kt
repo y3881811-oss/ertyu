@@ -174,6 +174,7 @@ class MainActivity : ComponentActivity() {
                                 .onPreviewKeyEvent { handleShortcut(it) }
                         ) {
                             AppRoot(vm)
+                            MemoryOverlay(vm)
                         }
                     }
                 }

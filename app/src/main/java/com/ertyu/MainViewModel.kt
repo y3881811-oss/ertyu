@@ -22,7 +22,12 @@ internal val IMAGE_FILE_EXTS = setOf("jpg", "jpeg", "png", "gif", "bmp", "webp")
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
-    internal var engine: FileEngine = DirectFileEngine()
+    // content:// URI（如 Termux Home SAF 授权）自动路由到 SafFileEngine，其它走 base
+    internal var engine: FileEngine = com.ertyu.engine.RoutingFileEngine(app, DirectFileEngine())
+        set(value) {
+            field = if (value is com.ertyu.engine.RoutingFileEngine) value
+                    else com.ertyu.engine.RoutingFileEngine(getApplication<Application>(), value)
+        }
 
     // ==================== 面板 / 查看器 ====================
     internal val _leftPanel = MutableStateFlow(PanelState())
@@ -147,10 +152,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ==================== 初始化 ====================
     fun initDefaultDirs() {
         val root = Uri.fromFile(Environment.getExternalStorageDirectory())
-        openDirectory(true, root)
+        val saved = com.ertyu.engine.SessionRestoreStore.load(getApplication())
+        val leftPath = saved.left?.takeIf { java.io.File(it).isDirectory }
+        val rightPath = saved.right?.takeIf { java.io.File(it).isDirectory }
+        // 恢复上次的排序模式（ordinal 有效时）
+        if (saved.leftSort in SortMode.values().indices) {
+            _leftPanel.update { it.copy(sortMode = SortMode.values()[saved.leftSort]) }
+        }
+        if (saved.rightSort in SortMode.values().indices) {
+            _rightPanel.update { it.copy(sortMode = SortMode.values()[saved.rightSort]) }
+        }
+        openDirectory(true, leftPath?.let { Uri.fromFile(java.io.File(it)) } ?: root)
         viewModelScope.launch {
             delay(150)
-            openDirectory(false, root)
+            openDirectory(false, rightPath?.let { Uri.fromFile(java.io.File(it)) } ?: root)
         }
     }
 
@@ -165,12 +180,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 flow.update { state ->
                     state.copy(currentUri = uri, rawItems = all, items = process(all, state.sortMode, state.showHidden), isLoading = false, canGoUp = parent != null)
                 }
-                uri.path?.let { p ->
+                if (uri.scheme != "content") uri.path?.let { p ->
                     val f = File(p)
-                    if (f.isDirectory) com.ertyu.engine.BookmarkStore.addRecent(getApplication(), f)
+                    if (f.isDirectory) {
+                        com.ertyu.engine.BookmarkStore.addRecent(getApplication(), f)
+                        com.ertyu.engine.SessionRestoreStore.savePath(getApplication(), isLeft, p)
+                    }
                 }
             } catch (e: Exception) {
-                flow.update { it.copy(isLoading = false, error = e.message) }
+                val msg = if (uri.scheme == "content")
+                    "无法访问该授权目录（${e.message ?: "provider 不可用"}）。若来自其他 App（如 Termux），请先打开该 App 再重试。"
+                else e.message
+                flow.update { it.copy(isLoading = false, error = msg) }
             }
         }
     }
@@ -180,7 +201,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         com.ertyu.model.ItemSizeHolder.sizes.value[item.path] ?: -1L
 
     private fun process(raw: List<FileItem>, sort: SortMode, showHidden: Boolean): List<FileItem> {
-        val filtered = if (showHidden) raw else raw.filter { !it.name.startsWith(".") }
+        var filtered = if (showHidden) raw else raw.filter { !it.name.startsWith(".") }
+        // 列表层隐藏系统文件（独立开关，默认关）；与隐藏文件(点开头)逻辑互不干扰
+        if (com.ertyu.engine.SystemFileFilter.hide.value) {
+            filtered = filtered.filter { !com.ertyu.engine.SystemFileFilter.isSystemName(it.name) }
+        }
         val cmp: Comparator<FileItem> = when (sort) {
             SortMode.NAME_ASC -> Comparator { a, b ->
                 val d = a.isDirectory.compareTo(b.isDirectory)
@@ -211,10 +236,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setSortMode(isLeft: Boolean, mode: SortMode) {
         flowOf(isLeft).update { it.copy(sortMode = mode, items = process(it.rawItems, mode, it.showHidden)) }
+        com.ertyu.engine.SessionRestoreStore.saveSort(getApplication(), isLeft, mode.ordinal)
     }
 
     fun setShowHidden(isLeft: Boolean, show: Boolean) {
         flowOf(isLeft).update { it.copy(showHidden = show, items = process(it.rawItems, it.sortMode, show)) }
+    }
+
+    /** 列表过滤开关变更后，立即用现有 rawItems 重新过滤两个面板（无需重新读盘） */
+    fun applyListFilterChanges() {
+        _leftPanel.update { it.copy(items = process(it.rawItems, it.sortMode, it.showHidden)) }
+        _rightPanel.update { it.copy(items = process(it.rawItems, it.sortMode, it.showHidden)) }
     }
 
     fun refresh(isLeft: Boolean) {

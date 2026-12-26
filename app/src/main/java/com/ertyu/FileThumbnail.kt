@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,8 +31,9 @@ fun FileThumbnail(
     val ext = item.name.substringAfterLast('.', "").lowercase()
     val isImage = !item.isDirectory && ext in IMAGE_EXT_SET
     val isVideo = !item.isDirectory && ext in VIDEO_EXT_SET
+    val showThumb by com.ertyu.engine.ThumbnailPrefs.show.collectAsState()
 
-    if (!isImage && !isVideo) {
+    if (!isImage && !isVideo || !showThumb) {
         Icon(
             imageVector = if (item.isDirectory) Icons.Default.Folder else Icons.AutoMirrored.Filled.InsertDriveFile,
             contentDescription = null,

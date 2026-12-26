@@ -31,6 +31,9 @@ fun MainScreen(vm: MainViewModel) {
         PanelMode.SINGLE -> false
         PanelMode.AUTO -> isLandscape || isWide
     }
+    androidx.compose.runtime.LaunchedEffect(showDual) {
+        com.ertyu.model.ArchiveOptionsHolder.dualPanel.value = showDual
+    }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -48,6 +51,7 @@ fun MainScreen(vm: MainViewModel) {
                 FilePanel(
                     isLeft = true,
                     isCompact = true, // 紧凑模式
+                    dualPanel = true,
                     vm = vm,
                     onOpenDrawer = { scope.launch { drawerState.open() } },
                     modifier = Modifier.weight(1f)
@@ -56,6 +60,7 @@ fun MainScreen(vm: MainViewModel) {
                 FilePanel(
                     isLeft = false,
                     isCompact = true, // 紧凑模式
+                    dualPanel = true,
                     vm = vm,
                     onOpenDrawer = { scope.launch { drawerState.open() } },
                     modifier = Modifier.weight(1f)
@@ -66,6 +71,7 @@ fun MainScreen(vm: MainViewModel) {
             FilePanel(
                 isLeft = activeLeft,
                 isCompact = false, // 单面板使用完整模式
+                dualPanel = false,
                 vm = vm,
                 onSwitchPanel = { activeLeft = !activeLeft },
                 onOpenDrawer = { scope.launch { drawerState.open() } },

@@ -9,6 +9,8 @@ data class DownloadState(
     val downloading: Boolean = false,
     val done: Long = 0L,
     val total: Long = 0L,
+    val threads: Int = 1,
+    val detectedThreads: Int = 0,
     val message: String = ""
 ) {
     val percent: Int get() = if (total > 0) ((done * 100) / total).toInt() else 0

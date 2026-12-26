@@ -16,9 +16,9 @@ import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
-import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream
 import org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStream
 import org.apache.commons.compress.compressors.zstandard.ZstdCompressorOutputStream
+import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -101,6 +101,8 @@ object ArchiveEngine {
             }
             Result.success(Unit)
         } catch (t: Throwable) {
+            // 失败时删除可能残留的 0b 目标文件，避免列表里出现空压缩包
+            try { if (targetFile.exists() && targetFile.length() <= 0L) targetFile.delete() } catch (_: Exception) {}
             Log.e(TAG, "压缩崩溃", t)
             Result.failure(t)
         }

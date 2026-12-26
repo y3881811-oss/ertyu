@@ -7,6 +7,9 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,8 +27,11 @@ fun FileToolbar(
     showHidden: Boolean,
     showSwitch: Boolean,
     onSwitchPanel: () -> Unit,
-    onOpenDrawer: () -> Unit
+    onOpenDrawer: () -> Unit,
+    onToggleFilter: () -> Unit = {},
+    filterActive: Boolean = false
 ) {
+    var showExportMenu by androidx.compose.runtime.remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -67,6 +73,27 @@ fun FileToolbar(
         if (showSwitch) {
             IconButton(onClick = onSwitchPanel) {
                 Icon(Icons.Default.SwapHoriz, contentDescription = "切换面板")
+            }
+        }
+
+        TextButton(onClick = onToggleFilter, contentPadding = PaddingValues(horizontal = 6.dp)) {
+            Text(if (filterActive) "筛选中" else "过滤", style = MaterialTheme.typography.labelSmall,
+                color = if (filterActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        }
+
+        Box {
+            TextButton(onClick = { showExportMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text("导出", style = MaterialTheme.typography.labelSmall)
+            }
+            DropdownMenu(expanded = showExportMenu, onDismissRequest = { showExportMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text("导出当前列表为 CSV") },
+                    onClick = { showExportMenu = false; vm.exportCurrentList(isLeft, com.ertyu.engine.ListExporter.Format.CSV) }
+                )
+                DropdownMenuItem(
+                    text = { Text("导出当前列表为 HTML") },
+                    onClick = { showExportMenu = false; vm.exportCurrentList(isLeft, com.ertyu.engine.ListExporter.Format.HTML) }
+                )
             }
         }
     }
