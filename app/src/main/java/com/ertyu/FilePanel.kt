@@ -50,6 +50,7 @@ private val SPLIT_APK_EXTS = setOf("apks", "xapk", "apkm")
 fun FilePanel(
     isLeft: Boolean,
     isCompact: Boolean = false,
+    dualPanel: Boolean = true,
     vm: MainViewModel,
     onSwitchPanel: (() -> Unit)? = null,
     onOpenDrawer: () -> Unit,
@@ -442,6 +443,7 @@ fun FilePanel(
             selectedItems = selectedItems,
             defaultUseTrash = settings.useRecycleBin,
             hasClipboardItems = !clipboard.isEmpty,
+            dualPanel = dualPanel,
             onDismiss = { showSelectionSheet = false },
             onSelectAll = { vm.selectAll(isLeft) },
             onInvertSelection = { vm.invertSelection(isLeft) },
@@ -505,7 +507,8 @@ fun FilePanel(
             onBatchInstall = { items -> vm.openBatchInstall(items) },
             onViewManifest = { item -> vm.openManifestViewer(item) },
             onSplit = { item -> vm.openSplitDialog(item) },
-            onMerge = { item -> vm.openMergeDialog(item) }
+            onMerge = { item -> vm.openMergeDialog(item) },
+            onOpenInEditor = { item -> vm.openInEditor(item) }
         )
 
         // ================== 挂载新弹窗 ==================

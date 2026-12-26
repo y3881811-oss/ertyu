@@ -41,6 +41,7 @@ fun SelectionActionSheet(
     selectedItems: List<FileItem>,
     defaultUseTrash: Boolean,
     hasClipboardItems: Boolean,
+    dualPanel: Boolean = true,
     onDismiss: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
@@ -92,7 +93,8 @@ fun SelectionActionSheet(
     onBatchInstall: ((List<FileItem>) -> Unit)? = null,
     onViewManifest: ((FileItem) -> Unit)? = null,
     onSplit: ((FileItem) -> Unit)? = null,
-    onMerge: ((FileItem) -> Unit)? = null
+    onMerge: ((FileItem) -> Unit)? = null,
+    onOpenInEditor: ((FileItem) -> Unit)? = null
 ) {
     if (!visible) return
 
@@ -117,6 +119,22 @@ fun SelectionActionSheet(
     val isApk = isSingle && singleItem?.name?.endsWith(".apk", ignoreCase = true) == true
     // 判断是否选中了压缩包（单个或多个都支持）
     val hasArchive = selectedItems.any { ArchiveFormat.isArchive(it.name) }
+    // 按文件类型/状态控制菜单可见性
+    val IMAGE_EXTS = setOf("jpg", "jpeg", "png", "gif", "bmp", "webp", "heic")
+    val AUDIO_EXTS = setOf("mp3", "wav", "flac", "ogg", "m4a", "aac", "wma", "opus")
+    val hasImage = selectedItems.any { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in IMAGE_EXTS }
+    val allImages = selectedItems.isNotEmpty() && selectedItems.all { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in IMAGE_EXTS }
+    val hasAudio = selectedItems.any { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in AUDIO_EXTS }
+    val hasEncrypted = selectedItems.any { it.name.endsWith(".enc", ignoreCase = true) }
+    val TEXT_EDIT_EXTS = setOf(
+        "txt", "text", "md", "markdown", "json", "xml", "yaml", "yml", "toml", "csv",
+        "html", "htm", "css", "js", "ts", "tsx", "jsx", "kt", "kts", "java", "py", "cpp",
+        "c", "h", "hpp", "rs", "go", "sh", "bat", "ini", "conf", "cfg", "properties",
+        "log", "sql", "gradle", "gitignore", "dockerfile", "makefile"
+    )
+    val canEditAsText = isSingle && singleItem != null && !singleItem.isDirectory &&
+        (singleItem.name.substringAfterLast('.', "").lowercase() in TEXT_EDIT_EXTS ||
+         singleItem.name.uppercase() in setOf("README", "LICENSE", "MAKEFILE", "DOCKERFILE", ".GITIGNORE"))
 
     val sheetState = androidx.compose.material3.rememberBottomSheetState(
         initialValue = androidx.compose.material3.SheetValue.Expanded
@@ -187,8 +205,10 @@ fun SelectionActionSheet(
                 SheetItem("粘贴到当前目录", isPrimary = true) { onPaste(); onDismiss() }
             }
             
-            SheetItem("直接复制到对侧") { onCopyToOther(); onDismiss() }
-            SheetItem("直接移动到对侧") { onMoveToOther(); onDismiss() }
+            if (dualPanel) {
+                SheetItem("直接复制到对侧") { onCopyToOther(); onDismiss() }
+                SheetItem("直接移动到对侧") { onMoveToOther(); onDismiss() }
+            }
             onPickTargetCopy?.let { cb ->
                 SheetItem("复制到指定文件夹…") { cb(selectedItems); onDismiss() }
             }
@@ -225,10 +245,15 @@ fun SelectionActionSheet(
             if (selectedItems.isNotEmpty()) {
                 if (isSingle) {
                     SheetItem("重命名") { onBatchRename(); onDismiss() }
-                    SheetItem("压缩") { onCompress(selectedItems); onDismiss() }
+                    // .enc 已是加密产物，不再显示压缩
+                    if (!hasEncrypted) {
+                        SheetItem("压缩") { onCompress(selectedItems); onDismiss() }
+                    }
                 } else {
                     SheetItem("批量重命名") { onBatchRename(); onDismiss() }
-                    SheetItem("打包压缩") { onCompress(selectedItems); onDismiss() }
+                    if (!hasEncrypted) {
+                        SheetItem("打包压缩") { onCompress(selectedItems); onDismiss() }
+                    }
                 }
                 onShare?.let { cb ->
                     SheetItem("分享文件 (${selectedItems.size})") { cb(selectedItems); onDismiss() }
@@ -246,15 +271,19 @@ fun SelectionActionSheet(
                     SheetItem("校验哈希 (SHA-256)") { cb(selectedItems); onDismiss() }
                 }
                 onImageStitch?.let { cb ->
-                    if (selectedItems.size >= 2) {
+                    if (allImages && selectedItems.size >= 2) {
                         SheetItem("拼接成长图") { cb(selectedItems); onDismiss() }
                     }
                 }
                 onWatermark?.let { cb ->
-                    SheetItem("添加图片水印") { cb(selectedItems); onDismiss() }
+                    if (hasImage) {
+                        SheetItem("添加图片水印") { cb(selectedItems); onDismiss() }
+                    }
                 }
                 onBatchImage?.let { cb ->
-                    SheetItem("批量图片处理") { cb(selectedItems); onDismiss() }
+                    if (hasImage) {
+                        SheetItem("批量图片处理") { cb(selectedItems); onDismiss() }
+                    }
                 }
                 onToggleStar?.let { cb ->
                     SheetItem("星标 / 取消星标") { cb(selectedItems); onDismiss() }
@@ -265,6 +294,11 @@ fun SelectionActionSheet(
                 if (isSingle && singleItem != null) {
                     onQuickPreview?.let { cb ->
                         SheetItem("快速预览") { cb(singleItem); onDismiss() }
+                    }
+                    if (canEditAsText) {
+                        onOpenInEditor?.let { cb ->
+                            SheetItem("用文本编辑器打开", isPrimary = true) { cb(singleItem); onDismiss() }
+                        }
                     }
                     onEditNote?.let { cb ->
                         SheetItem("备注") { cb(singleItem); onDismiss() }
@@ -284,7 +318,9 @@ fun SelectionActionSheet(
                         SheetItem("用其他应用打开") { cb(singleItem); onDismiss() }
                     }
                     onTestArchive?.let { cb ->
-                        SheetItem("校验压缩包完整性") { cb(singleItem); onDismiss() }
+                        if (hasArchive) {
+                            SheetItem("校验压缩包完整性") { cb(singleItem); onDismiss() }
+                        }
                     }
                     onTogglePinned?.let { cb ->
                         SheetItem("置顶 / 取消置顶") { cb(singleItem); onDismiss() }
@@ -298,7 +334,9 @@ fun SelectionActionSheet(
                         ) { cb(singleItem); onDismiss() }
                     }
                     onEditAudioTag?.let { cb ->
-                        SheetItem("编辑音频标签") { cb(singleItem); onDismiss() }
+                        if (hasAudio) {
+                            SheetItem("编辑音频标签") { cb(singleItem); onDismiss() }
+                        }
                     }
                     onEditPermission?.let { cb ->
                         SheetItem("修改权限 (chmod)") { cb(singleItem); onDismiss() }

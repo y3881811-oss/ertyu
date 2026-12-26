@@ -154,9 +154,11 @@ fun CompressOptionsDialog(vm: MainViewModel) {
                     Text("压缩后删除源文件", modifier = Modifier.weight(1f))
                     Switch(checked = deleteSource, onCheckedChange = { deleteSource = it })
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { toOtherPanel = !toOtherPanel }) {
-                    Text("压缩到另一窗口路径", modifier = Modifier.weight(1f))
-                    Switch(checked = toOtherPanel, onCheckedChange = { toOtherPanel = it })
+                if (com.ertyu.model.ArchiveOptionsHolder.dualPanel.collectAsState().value) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { toOtherPanel = !toOtherPanel }) {
+                        Text("压缩到另一窗口路径", modifier = Modifier.weight(1f))
+                        Switch(checked = toOtherPanel, onCheckedChange = { toOtherPanel = it })
+                    }
                 }
                 if (deleteSource) {
                     Text(

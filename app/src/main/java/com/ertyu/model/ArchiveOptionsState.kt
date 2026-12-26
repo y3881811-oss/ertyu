@@ -29,4 +29,5 @@ data class CompressOptionsState(
 object ArchiveOptionsHolder {
     val extractState = MutableStateFlow(ExtractOptionsState())
     val compressState = MutableStateFlow(CompressOptionsState())
+    val dualPanel = kotlinx.coroutines.flow.MutableStateFlow(true)
 }
