@@ -160,8 +160,8 @@ private fun Metric(label: String, kb: Long, modifier: Modifier) {
 }
 
 private fun splitKb(kb: Long): Pair<String, String> = when {
-    kb >= 1024 * 1024 -> String.format("%.2f", kb / 1024f / 1024f) to "MiB"
-    kb >= 1024 -> String.format("%.0f", kb / 1024f) to "KiB"
+    kb >= 1024 * 1024 -> String.format("%.2f", kb / 1024f / 1024f) to "MB"
+    kb >= 1024 -> String.format("%.0f", kb / 1024f) to "KB"
     else -> "$kb" to "B"
 }
 

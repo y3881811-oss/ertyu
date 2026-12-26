@@ -77,7 +77,7 @@ fun MemoryOverlay(vm: MainViewModel) {
 }
 
 private fun fmt(kb: Long): String = when {
-    kb >= 1024 * 1024 -> String.format("%.1fM", kb / 1024f / 1024f)
-    kb >= 1024 -> String.format("%.0fK", kb / 1024f)
+    kb >= 1024 * 1024 -> String.format("%.1fMB", kb / 1024f / 1024f)
+    kb >= 1024 -> String.format("%.0fKB", kb / 1024f)
     else -> "${kb}B"
 }
