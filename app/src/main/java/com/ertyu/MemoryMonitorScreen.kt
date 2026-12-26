@@ -148,18 +148,24 @@ fun MemoryMonitorScreen(vm: MainViewModel) {
 
 @Composable
 private fun Metric(label: String, kb: Long, modifier: Modifier) {
+    val (value, unit) = splitKb(kb)
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(kbText(kb).replace(" MiB", ""), style = MaterialTheme.typography.headlineSmall,
+        Text(value, style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold)
-        Text("MiB", style = MaterialTheme.typography.labelSmall,
+        Text(unit, style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-private fun kbText(kb: Long): String = when {
-    kb >= 1024 * 1024 -> String.format("%.2f MiB", kb / 1024f / 1024f)
-    kb >= 1024 -> String.format("%.0f KiB", kb / 1024f)
-    else -> "$kb B"
+private fun splitKb(kb: Long): Pair<String, String> = when {
+    kb >= 1024 * 1024 -> String.format("%.2f", kb / 1024f / 1024f) to "MiB"
+    kb >= 1024 -> String.format("%.0f", kb / 1024f) to "KiB"
+    else -> "$kb" to "B"
+}
+
+private fun kbText(kb: Long): String {
+    val (v, u) = splitKb(kb)
+    return "$v $u"
 }
