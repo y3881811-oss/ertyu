@@ -58,6 +58,8 @@ fun FilePanel(
 ) {
     val panelFlow = if (isLeft) vm.leftPanel else vm.rightPanel
     val state by panelFlow.collectAsState()
+    val tabs by (if (isLeft) TabManager.leftTabList else TabManager.rightTabList).collectAsState()
+    val activeTabIndex by (if (isLeft) TabManager.leftActiveIndex else TabManager.rightActiveIndex).collectAsState()
     val settings by vm.settingsState.collectAsState()
     val conflictState by vm.fileConflictState.collectAsState()
     val clipboard by vm.fileClipboardState.collectAsState()
@@ -224,6 +226,14 @@ fun FilePanel(
                 }
             },
             filterActive = panelFilter.isNotBlank() || filterExpanded
+        )
+        // 标签页栏：切换 / 新建 / 关闭标签
+        FileTabBar(
+            isLeft = isLeft,
+            tabs = tabs,
+            activeIndex = activeTabIndex,
+            currentState = state,
+            vm = vm
         )
         // 当前目录就地过滤条（默认收起，点工具栏「过滤」展开；有筛选词时保持显示）
         if (showFilterBar) {
