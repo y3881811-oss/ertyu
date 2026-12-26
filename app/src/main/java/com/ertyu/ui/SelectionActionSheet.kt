@@ -126,15 +126,14 @@ fun SelectionActionSheet(
     val allImages = selectedItems.isNotEmpty() && selectedItems.all { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in IMAGE_EXTS }
     val hasAudio = selectedItems.any { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in AUDIO_EXTS }
     val hasEncrypted = selectedItems.any { it.name.endsWith(".enc", ignoreCase = true) }
-    val TEXT_EDIT_EXTS = setOf(
-        "txt", "text", "md", "markdown", "json", "xml", "yaml", "yml", "toml", "csv",
-        "html", "htm", "css", "js", "ts", "tsx", "jsx", "kt", "kts", "java", "py", "cpp",
-        "c", "h", "hpp", "rs", "go", "sh", "bat", "ini", "conf", "cfg", "properties",
-        "log", "sql", "gradle", "gitignore", "dockerfile", "makefile"
-    )
+    // 文本编辑器入口：已知文本/配置名直接放行，其它（如 Termux 无扩展名启动脚本）做内容探测
     val canEditAsText = isSingle && singleItem != null && !singleItem.isDirectory &&
-        (singleItem.name.substringAfterLast('.', "").lowercase() in TEXT_EDIT_EXTS ||
-         singleItem.name.uppercase() in setOf("README", "LICENSE", "MAKEFILE", "DOCKERFILE", ".GITIGNORE"))
+        run {
+            val f = singleItem
+            com.ertyu.engine.TextFileDetector.knownText(f.name, false) ||
+                (com.ertyu.engine.TextFileDetector.looksLikeText(f.name, false) &&
+                    com.ertyu.engine.TextFileDetector.isProbablyText(java.io.File(f.path)))
+        }
 
     val sheetState = androidx.compose.material3.rememberBottomSheetState(
         initialValue = androidx.compose.material3.SheetValue.Expanded
