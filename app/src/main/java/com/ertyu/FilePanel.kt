@@ -90,6 +90,8 @@ fun FilePanel(
     val starredSet by com.ertyu.engine.FileTagStore.starred.collectAsState()
     val pinnedSet by com.ertyu.engine.PinnedFolderStore.pinned.collectAsState()
     val panelFilter by com.ertyu.model.PanelFilterHolder.flow(isLeft).collectAsState()
+    var filterExpanded by remember { mutableStateOf(false) }
+    val showFilterBar = filterExpanded || panelFilter.isNotBlank()
     val shownItems = remember(state.items, hiddenExts, hiddenExtEnabled, onlyStarred, starredSet, pinnedSet, panelFilter) {
         state.items.filter { item ->
             (!onlyStarred || starredSet.contains(item.path)) &&
@@ -206,27 +208,39 @@ fun FilePanel(
             showHidden = state.showHidden,
             showSwitch = onSwitchPanel != null,
             onSwitchPanel = { onSwitchPanel?.invoke() },
-            onOpenDrawer = onOpenDrawer
-        )
-        // 当前目录就地过滤条
-        androidx.compose.material3.OutlinedTextField(
-            value = panelFilter,
-            onValueChange = { com.ertyu.model.PanelFilterHolder.set(isLeft, it) },
-            label = { Text("过滤当前目录（${shownItems.size}/${state.items.size}）") },
-            singleLine = true,
-            leadingIcon = {
-                androidx.compose.material3.IconButton(onClick = {
+            onOpenDrawer = onOpenDrawer,
+            onToggleFilter = {
+                if (panelFilter.isNotBlank()) {
                     com.ertyu.model.PanelFilterHolder.clear(isLeft)
-                }) {
-                    androidx.compose.material3.Icon(
-                        Icons.Default.Close,
-                        contentDescription = "清除过滤"
-                    )
+                    filterExpanded = false
+                } else {
+                    filterExpanded = !filterExpanded
                 }
             },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            textStyle = MaterialTheme.typography.bodySmall
+            filterActive = panelFilter.isNotBlank() || filterExpanded
         )
+        // 当前目录就地过滤条（默认收起，点工具栏「过滤」展开；有筛选词时保持显示）
+        if (showFilterBar) {
+            androidx.compose.material3.OutlinedTextField(
+                value = panelFilter,
+                onValueChange = { com.ertyu.model.PanelFilterHolder.set(isLeft, it) },
+                label = { Text("过滤当前目录（${shownItems.size}/${state.items.size}）") },
+                singleLine = true,
+                leadingIcon = {
+                    androidx.compose.material3.IconButton(onClick = {
+                        com.ertyu.model.PanelFilterHolder.clear(isLeft)
+                        filterExpanded = false
+                    }) {
+                        androidx.compose.material3.Icon(
+                            Icons.Default.Close,
+                            contentDescription = "清除并收起过滤"
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                textStyle = MaterialTheme.typography.bodySmall
+            )
+        }
         HorizontalDivider()
 
         // 选中项实时统计（多选模式）

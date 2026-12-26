@@ -27,7 +27,9 @@ fun FileToolbar(
     showHidden: Boolean,
     showSwitch: Boolean,
     onSwitchPanel: () -> Unit,
-    onOpenDrawer: () -> Unit
+    onOpenDrawer: () -> Unit,
+    onToggleFilter: () -> Unit = {},
+    filterActive: Boolean = false
 ) {
     var showExportMenu by androidx.compose.runtime.remember { mutableStateOf(false) }
     Row(
@@ -72,6 +74,11 @@ fun FileToolbar(
             IconButton(onClick = onSwitchPanel) {
                 Icon(Icons.Default.SwapHoriz, contentDescription = "切换面板")
             }
+        }
+
+        TextButton(onClick = onToggleFilter, contentPadding = PaddingValues(horizontal = 6.dp)) {
+            Text(if (filterActive) "筛选中" else "过滤", style = MaterialTheme.typography.labelSmall,
+                color = if (filterActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         }
 
         Box {
