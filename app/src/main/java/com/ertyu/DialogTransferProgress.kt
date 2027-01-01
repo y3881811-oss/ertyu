@@ -38,22 +38,37 @@ fun DialogTransferProgress(vm: MainViewModel) {
                     )
                     Spacer(Modifier.height(12.dp))
                     
-                    if (state.totalBytes > 0) {
+                    val totalKnown = if (state.countMode) state.totalItems > 0 else state.totalBytes > 0
+                    if (totalKnown) {
                         LinearProgressIndicator(
                             progress = { state.progress },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(8.dp))
-                        
-                        // 大小与速度
+
+                        // 大小/条目数与速度
+                        val speedSuffix = if (state.speedText.isNotBlank()) "  (${state.speedText})" else ""
                         Text(
-                            text = "${formatBytes(state.copiedBytes)} / ${formatBytes(state.totalBytes)}  (${state.speedText})",
+                            text = if (state.countMode) {
+                                "已处理 ${state.doneItems} / ${state.totalItems} 项$speedSuffix"
+                            } else {
+                                "${formatBytes(state.copiedBytes)} / ${formatBytes(state.totalBytes)}$speedSuffix"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        if (state.countMode && state.doneItems > 0) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = "已处理 ${state.doneItems} 项",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
                     state.error?.let {

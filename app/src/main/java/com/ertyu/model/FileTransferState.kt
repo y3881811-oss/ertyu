@@ -10,10 +10,17 @@ data class FileTransferState(
     val speedText: String = "",
     val isDone: Boolean = false,
     val error: String? = null,
-    val warning: String? = null
+    val warning: String? = null,
+    // 按条目计数的进度（压缩/解压引擎回调的是条目数，不是字节数）
+    val countMode: Boolean = false,
+    val doneItems: Int = 0,
+    val totalItems: Int = 0
 ) {
     val progress: Float
-        get() = if (totalBytes <= 0) 0f
+        get() = if (countMode) {
+            if (totalItems <= 0) 0f
+            else (doneItems.toFloat() / totalItems.toFloat()).coerceIn(0f, 1f)
+        } else if (totalBytes <= 0) 0f
         else (copiedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
 }
 

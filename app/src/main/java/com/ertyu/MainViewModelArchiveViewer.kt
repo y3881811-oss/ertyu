@@ -131,13 +131,15 @@ fun MainViewModel.extractAllFromViewer(
     AppLogger.i("Archive", "开始解压全部: ${archiveFile.name} -> ${finalTargetDir.absolutePath}, 删源文件: $deleteSource")
 
     viewModelScope.launch {
-        _fileTransferState.value = FileTransferState(visible = true, title = "正在解压", currentFile = archiveFile.name)
+        _fileTransferState.value = FileTransferState(
+            visible = true, title = "正在解压", currentFile = archiveFile.name, countMode = true
+        )
         val result = ArchiveEngine.extract(
             archiveFile = archiveFile,
             targetDir = finalTargetDir,
             password = state.archivePassword,
             onProgress = { current, total ->
-                _fileTransferState.update { it.copy(copiedBytes = current.toLong(), totalBytes = total.toLong()) }
+                _fileTransferState.update { it.copy(doneItems = current, totalItems = total) }
             }
         )
 

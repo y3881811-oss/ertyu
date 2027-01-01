@@ -37,13 +37,15 @@ fun MainViewModel.executeAdvancedExtract(folderName: String, toOtherPanel: Boole
     val parentDir = flowOf(targetIsLeft).value.currentUri?.path?.let(::File) ?: return
 
     viewModelScope.launch {
-        _fileTransferState.value = FileTransferState(visible = true, title = "正在解压", totalBytes = targets.size.toLong())
+        _fileTransferState.value = FileTransferState(visible = true, title = "正在解压", countMode = true)
         val taskId = TaskCenter.start("解压 ${targets.size} 个压缩包", "解压", coroutineContext[Job])
         var successCount = 0
 
         for ((index, item) in targets.withIndex()) {
             val archiveFile = item.uri.path?.let(::File) ?: continue
-            _fileTransferState.update { it.copy(currentFile = archiveFile.name, copiedBytes = index.toLong()) }
+            _fileTransferState.update {
+                it.copy(currentFile = archiveFile.name, doneItems = index, totalItems = targets.size)
+            }
 
             val finalDestDir = if (targets.size > 1) {
                 File(parentDir, item.name.substringBeforeLast("."))
@@ -51,7 +53,13 @@ fun MainViewModel.executeAdvancedExtract(folderName: String, toOtherPanel: Boole
                 if (folderName.isNotBlank()) File(parentDir, folderName) else parentDir
             }
 
-            val result = ArchiveEngine.extract(archiveFile, finalDestDir)
+            val result = if (targets.size == 1) {
+                ArchiveEngine.extract(archiveFile, finalDestDir) { cur, total ->
+                    _fileTransferState.update { it.copy(doneItems = cur, totalItems = total) }
+                }
+            } else {
+                ArchiveEngine.extract(archiveFile, finalDestDir)
+            }
             if (result.isSuccess) {
                 successCount++
                 if (deleteSource) engine.delete(item.uri)
@@ -101,7 +109,7 @@ fun MainViewModel.executeAdvancedCompress(
     val parentDir = flowOf(targetIsLeft).value.currentUri?.path?.let(::File) ?: return
     
     viewModelScope.launch {
-        _fileTransferState.value = FileTransferState(visible = true, title = "正在压缩", totalBytes = targets.size.toLong())
+        _fileTransferState.value = FileTransferState(visible = true, title = "正在压缩", countMode = true)
         val taskId = TaskCenter.start("压缩 ${targets.size} 项", "压缩", coroutineContext[Job])
         
         try {
@@ -126,7 +134,9 @@ fun MainViewModel.executeAdvancedCompress(
                 for ((index, item) in targets.withIndex()) {
                     val src = File(item.uri.path ?: continue)
                     val dest = File(parentDir, "${src.nameWithoutExtension}$ext")
-                    _fileTransferState.update { it.copy(currentFile = src.name, copiedBytes = index.toLong()) }
+                    _fileTransferState.update {
+                        it.copy(currentFile = src.name, doneItems = index, totalItems = targets.size)
+                    }
                     val result = ArchiveEngine.compress(
                         sources = listOf(src),
                         targetFile = dest,
@@ -151,7 +161,10 @@ fun MainViewModel.executeAdvancedCompress(
                     targetFile = dest,
                     format = format,
                     password = password,
-                    compressionLevel = level
+                    compressionLevel = level,
+                    onProgress = { cur, total ->
+                        _fileTransferState.update { it.copy(doneItems = cur, totalItems = total) }
+                    }
                 )
                 if (result.isSuccess) {
                     okCount = 1
