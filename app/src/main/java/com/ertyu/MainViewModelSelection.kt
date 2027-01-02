@@ -79,6 +79,7 @@ fun MainViewModel.batchDelete(isLeft: Boolean, useTrash: Boolean? = null) {
     viewModelScope.launch {
         AppLogger.i("FileOps", "批量删除: ${targets.size} 项, 回收站: $trashEnabled")
         var toTrashCount = 0
+        var permanentCount = 0
         val undoItems = ArrayList<FileOpItem>()
         targets.forEach { item ->
             val path = item.uri.path
@@ -94,26 +95,27 @@ fun MainViewModel.batchDelete(isLeft: Boolean, useTrash: Boolean? = null) {
                             isDirectory = item.isDirectory, size = item.size, trashId = trashId
                         )
                     )
-                } else if (engine.delete(item.uri)) {
-                    undoItems.add(
-                        FileOpItem(fromUri = item.uriString, isDirectory = item.isDirectory, size = item.size)
-                    )
-                }
+                } else if (engine.delete(item.uri)) permanentCount++
             } else if (engine.delete(item.uri)) {
-                undoItems.add(
-                    FileOpItem(fromUri = item.uriString, isDirectory = item.isDirectory, size = item.size)
-                )
+                // 永久删除（含网络位置）无法撤销，不记入可撤销历史
+                permanentCount++
             }
         }
         clearSelection(isLeft); refresh(isLeft)
-        if (toTrashCount > 0) _toast.value = "已处理 $toTrashCount 项到回收站"
+        _toast.value = buildString {
+            if (toTrashCount > 0) append("已处理 $toTrashCount 项到回收站")
+            if (permanentCount > 0) {
+                if (isNotEmpty()) append("，")
+                append("彻底删除 $permanentCount 项")
+            }
+        }
         if (undoItems.isNotEmpty()) {
             OperationHistory.add(
                 FileOpRecord(
                     type = FileOpType.DELETE,
                     title = "删除 ${undoItems.size} 项",
                     items = undoItems,
-                    undoable = undoItems.all { it.trashId.isNotBlank() }
+                    undoable = true
                 )
             )
         }
