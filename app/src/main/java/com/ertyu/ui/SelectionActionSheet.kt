@@ -133,10 +133,10 @@ fun SelectionActionSheet(
     val canEditAsText = isSingle && singleItem != null && !singleItem.isDirectory &&
         run {
             val f = singleItem
-            val byName = com.ertyu.engine.TextFileDetector.knownText(f.name, false) ||
-                com.ertyu.engine.TextFileDetector.looksLikeText(f.name, false)
-            if (com.ertyu.engine.RemoteFileEngine.isRemote(f.uri)) byName
-            else byName && com.ertyu.engine.TextFileDetector.isProbablyText(java.io.File(f.path))
+            val known = com.ertyu.engine.TextFileDetector.knownText(f.name, false)
+            val looks = com.ertyu.engine.TextFileDetector.looksLikeText(f.name, false)
+            if (com.ertyu.engine.RemoteFileEngine.isRemote(f.uri)) known || looks
+            else known || (looks && com.ertyu.engine.TextFileDetector.isProbablyText(java.io.File(f.path)))
         }
 
     val sheetState = androidx.compose.material3.rememberBottomSheetState(

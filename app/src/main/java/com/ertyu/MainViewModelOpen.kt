@@ -31,6 +31,10 @@ fun MainViewModel.openFile(item: FileItem) {
     when {
         ext == "apk" -> openApkInfo(item)
         com.ertyu.model.ArchiveFormat.isArchive(item.name) -> _zipPrompt.value = ZipPrompt(item)
+        // 网页文件（含无扩展名的「网页，仅 HTML」MHTML 存档）交给浏览器，不要当文本打开
+        com.ertyu.engine.TextFileDetector.webKindByName(item.name) != null -> openWebPage(item)
+        !item.isDirectory && item.uri.scheme == "file" &&
+            com.ertyu.engine.TextFileDetector.webKind(java.io.File(item.path)) != null -> openWebPage(item)
         ext in TEXT_FILE_EXTS -> openInEditor(item)
         ext in IMAGE_FILE_EXTS -> openInImageViewer(item)
         ext == "pdf" -> openPdf(item)
@@ -45,12 +49,26 @@ fun MainViewModel.openFile(item: FileItem) {
 }
 
 fun MainViewModel.openInEditor(item: FileItem) {
+    // 大文件整读进编辑器会让 Compose 文本控件 OOM：超过 2MB 改为只读预览前 512KB
+    val size = if (item.size > 0) item.size
+    else if (item.uri.scheme == "file") runCatching { java.io.File(item.path).length() }.getOrDefault(0L)
+    else 0L
+    if (size > LARGE_TEXT_EDIT_LIMIT) {
+        openLargeTextPreview(item)
+        return
+    }
     syncEditorTab()   // 把当前编辑中的文件留作一个标签
     _editor.update {
         it.copy(isOpen = true, uri = item.uri, fileName = item.name, content = "", originalContent = "", isLoading = true, error = null)
     }
     viewModelScope.launch {
         val text = engine.readText(item.uri)
+        if (text == com.ertyu.engine.TextCodec.SIZE_LIMIT_MESSAGE) {
+            // 列表里拿不到大小（如 SAF），但读取时发现过大：同样转只读预览
+            _editor.update { s -> s.copy(isOpen = false, isLoading = false) }
+            openLargeTextPreview(item)
+            return@launch
+        }
         _editor.update { s ->
             if (text == null) s.copy(isLoading = false, error = "无法读取文件")
             else s.copy(content = text, originalContent = text, isLoading = false)

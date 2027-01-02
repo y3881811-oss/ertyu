@@ -172,7 +172,22 @@ class SmbFileEngine(private val config: SmbConfig) : FileEngine {
 
     override suspend fun readText(uri: Uri): String? = withShare { share ->
         share.openFile(uri.toSmbPath(), EnumSet.of(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null).use { file ->
-            file.inputStream.bufferedReader().use { it.readText() }
+            val input = file.inputStream
+            try {
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > TextCodec.MAX_READ_BYTES) return@use TextCodec.SIZE_LIMIT_MESSAGE
+                    out.write(buf, 0, n)
+                }
+                String(out.toByteArray(), Charsets.UTF_8)
+            } finally {
+                try { input.close() } catch (_: Exception) {}
+            }
         }
     }
 

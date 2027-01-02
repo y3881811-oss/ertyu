@@ -168,7 +168,19 @@ class SafFileEngine(private val context: Context) : FileEngine {
 
     override suspend fun readText(uri: Uri): String? = withContext(Dispatchers.IO) {
         runCatching {
-            context.contentResolver.openInputStream(normalize(uri))?.bufferedReader()?.use { it.readText() }
+            context.contentResolver.openInputStream(normalize(uri))?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > TextCodec.MAX_READ_BYTES) return@use TextCodec.SIZE_LIMIT_MESSAGE
+                    out.write(buf, 0, n)
+                }
+                String(out.toByteArray(), Charsets.UTF_8)
+            }
         }.getOrNull()
     }
 

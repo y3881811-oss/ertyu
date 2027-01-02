@@ -66,6 +66,9 @@ fun MainViewModel.openDiff(a: FileItem, b: FileItem) {
                 if (!leftFile.exists() || !rightFile.exists()) {
                     throw IllegalArgumentException("文件不存在")
                 }
+                if (leftFile.length() > 2L * 1024 * 1024 || rightFile.length() > 2L * 1024 * 1024) {
+                    throw IllegalArgumentException("文件过大（超过 2MB），暂不支持文本对比")
+                }
                 val leftText = leftFile.readText(Charsets.UTF_8)
                 val rightText = rightFile.readText(Charsets.UTF_8)
                 TextDiffer.diff(leftText, rightText)

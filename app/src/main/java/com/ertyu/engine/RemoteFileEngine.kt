@@ -509,6 +509,7 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
         val tmp = File(context.cacheDir, "remote_tmp/read_${System.nanoTime()}.txt")
         try {
             if (!downloadToFile(ep, pathOf(uri), tmp)) return@withContext null
+            if (tmp.length() > TextCodec.MAX_READ_BYTES) return@withContext TextCodec.SIZE_LIMIT_MESSAGE
             tmp.readText(Charsets.UTF_8)
         } catch (_: Exception) {
             null

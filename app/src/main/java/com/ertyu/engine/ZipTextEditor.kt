@@ -41,6 +41,7 @@ object ZipTextEditor {
         ZipFile(archive).use { zip ->
             val e = zip.getEntry(entryPath) ?: return null
             if (e.isDirectory) return null
+            if (e.size > TextCodec.MAX_READ_BYTES) return null
             zip.getInputStream(e).use { it.readBytes().toString(StandardCharsets.UTF_8) }
         }
     } catch (_: Exception) {

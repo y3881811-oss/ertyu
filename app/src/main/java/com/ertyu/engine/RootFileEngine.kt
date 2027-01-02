@@ -104,6 +104,8 @@ class RootFileEngine : FileEngine {
 
     override suspend fun readText(uri: Uri): String? = withContext(Dispatchers.IO) {
         val p = uri.path ?: return@withContext null
+        val f = File(p)
+        if (f.length() > TextCodec.MAX_READ_BYTES) return@withContext TextCodec.SIZE_LIMIT_MESSAGE
         su("cat '$p'")
     }
 

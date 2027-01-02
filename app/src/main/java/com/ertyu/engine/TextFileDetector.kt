@@ -56,10 +56,54 @@ object TextFileDetector {
         return true
     }
 
-    /** 内容探测：读前 4KB，无 NUL 字节且控制字符占比低即视为文本 */
+    /** 按扩展名判断网页类型：html / mhtml，null 表示不是网页 */
+    fun webKindByName(name: String): String? = when (name.substringAfterLast('.', "").lowercase()) {
+        "html", "htm", "xhtml" -> "html"
+        "mhtml", "mht" -> "mhtml"
+        else -> null
+    }
+
+    /**
+     * 判断是否网页文件（按扩展名，再按前 4KB 内容嗅探）。
+     * 例：浏览器「网页，仅 HTML」保存出来没有扩展名的文件其实是 MHTML。
+     * 返回值 "html" / "mhtml" / null（不是网页）。
+     */
+    fun webKind(file: File): String? {
+        if (!file.isFile) return null
+        webKindByName(file.name)?.let { return it }
+        val ext = file.name.substringAfterLast('.', "").lowercase()
+        // 已知文本/二进制扩展名不嗅探，避免把 .md/.json 里的 HTML 片段误判成网页
+        if (ext.isNotEmpty() && (ext in BINARY_EXTS || ext in TEXT_EXTS)) return null
+        val head = readPrefix(file, SAMPLE)
+        if (head.isEmpty()) return null
+        // 含 NUL 视为二进制
+        for (b in head) if (b.toInt() == 0) return null
+        val text = String(head, Charsets.ISO_8859_1).lowercase()
+        if (text.contains("mime-version:") && text.contains("multipart/related") &&
+            text.contains("text/html")
+        ) return "mhtml"
+        if (text.contains("<!doctype html") || text.contains("<html")) return "html"
+        return null
+    }
+
+    /** 只读文件开头 max 字节（绝不整文件读入内存） */
+    private fun readPrefix(file: File, max: Int): ByteArray {
+        file.inputStream().use { input ->
+            val buf = ByteArray(max)
+            var off = 0
+            while (off < max) {
+                val n = input.read(buf, off, max - off)
+                if (n < 0) break
+                off += n
+            }
+            return buf.copyOf(off)
+        }
+    }
+
+    /** 内容探测：只读前 4KB，无 NUL 字节且控制字符占比低即视为文本（大文件也只读这点） */
     fun isProbablyText(file: File): Boolean = try {
-        if (!file.isFile || file.length() > 64L * 1024 * 1024) return false
-        val bytes = file.readBytes().take(SAMPLE).toByteArray()
+        if (!file.isFile) return false
+        val bytes = readPrefix(file, SAMPLE)
         if (bytes.isEmpty()) return true
         var controls = 0
         for (b in bytes) {

@@ -44,8 +44,13 @@ object EncryptedTextEditor {
             ArchiveFormat.SEVEN_Z -> read7z(archive, entryPath, password)
             else -> throw IllegalArgumentException("该格式不支持加密文本编辑")
         }
-        if (bytes == null) Result.failure(IllegalStateException("包内找不到条目：$entryPath"))
-        else Result.success(String(bytes, StandardCharsets.UTF_8))
+        if (bytes == null) {
+            Result.failure(IllegalStateException("包内找不到条目：$entryPath"))
+        } else if (bytes.size > TextCodec.MAX_READ_BYTES) {
+            Result.failure(IllegalStateException("条目过大（超过 8MB），无法用文本编辑器打开"))
+        } else {
+            Result.success(String(bytes, StandardCharsets.UTF_8))
+        }
     } catch (e: Exception) {
         Result.failure(normalize(e))
     }
