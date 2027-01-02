@@ -227,6 +227,11 @@ fun DrawerContentGrouped(
                     onDismiss(); com.ertyu.HistoryCleanupHolder.visible.value = true
                 }
                 DrawerItem("空间分析", Icons.Default.PieChart) { onDismiss(); vm.openSpaceAnalyzer() }
+                DrawerItem("相似图片清理", Icons.Default.GridView) {
+                    onDismiss()
+                    vm.closeSimilarImageScan()
+                    vm.startSimilarImageScan(File("/storage/emulated/0"))
+                }
                 DrawerItem("当前目录占用图", Icons.Default.GridView) {
                     onDismiss()
                     vm.leftPanel.value.currentUri?.path?.let { vm.openTreemap(File(it)) } ?: vm.showToast("当前目录不可用")

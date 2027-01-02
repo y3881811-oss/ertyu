@@ -123,6 +123,7 @@ fun AppRoot(vm: MainViewModel) {
     // 高级功能状态
     val contentSearchState by vm.contentSearchState.collectAsState()
     val duplicateScanState by vm.duplicateScanState.collectAsState()
+    val similarImageState by vm.similarImageState.collectAsState()
 
     // ================== SAF 授权逻辑（通用） ==================
     val safLauncher = rememberLauncherForActivityResult(
@@ -244,6 +245,10 @@ fun AppRoot(vm: MainViewModel) {
         duplicateScanState.isScanning || duplicateScanState.groups.isNotEmpty() -> {
             BackHandler { vm.closeDuplicateScan() }
             DuplicateScanScreen(vm, java.io.File("/storage/emulated/0"))
+        }
+        similarImageState.isScanning || similarImageState.groups.isNotEmpty() -> {
+            BackHandler { vm.closeSimilarImageScan() }
+            SimilarImageScreen(vm, java.io.File("/storage/emulated/0"))
         }
         galleryState.visible -> {
             GalleryScreen(vm)
