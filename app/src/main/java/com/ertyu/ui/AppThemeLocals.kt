@@ -12,3 +12,6 @@ val LocalAppButtonShape = staticCompositionLocalOf<Shape> { CircleShape }
  * 只作用于主要 Button，Tonal/Outlined/Text 按钮保持各自默认配色。
  */
 val LocalAppButtonStyle = staticCompositionLocalOf { 0 }
+
+/** 标题栏标题是否居中（设置→外观→标题栏标题居中） */
+val LocalTopBarCenterTitle = staticCompositionLocalOf { false }

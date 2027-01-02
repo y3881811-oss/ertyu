@@ -39,6 +39,11 @@ fun MainViewModel.exportThemePack(context: Context, uri: Uri): Boolean {
         json.put("customPrimary", s.customPrimary)
         json.put("buttonShape", s.buttonShape)
         json.put("buttonStyle", s.buttonStyle)
+        json.put("cornerStyle", s.cornerStyle)
+        json.put("fontFamilyStyle", s.fontFamilyStyle)
+        json.put("fontScale", s.fontScale)
+        json.put("textColor", s.textColor)
+        json.put("topBarCenter", s.topBarCenter)
         json.put("backgroundScrim", BackgroundPrefs.scrim.value)
         val bg = File(context.filesDir, ThemePack.BG_FILE)
         json.put(
@@ -69,6 +74,11 @@ fun MainViewModel.importThemePack(context: Context, uri: Uri): Boolean {
         if (json.has("customPrimary")) setCustomPrimary(json.optLong("customPrimary", 0L))
         if (json.has("buttonShape")) setButtonShape(json.optInt("buttonShape", 0))
         if (json.has("buttonStyle")) setButtonStyle(json.optInt("buttonStyle", 0))
+        if (json.has("cornerStyle")) setCornerStyle(json.optInt("cornerStyle", 0))
+        if (json.has("fontFamilyStyle")) setFontFamilyStyle(json.optInt("fontFamilyStyle", 0))
+        if (json.has("fontScale")) setFontScale(json.optInt("fontScale", 100))
+        if (json.has("textColor")) setTextColor(json.optLong("textColor", 0L))
+        if (json.has("topBarCenter")) setTopBarCenter(json.optBoolean("topBarCenter", false))
         if (json.has("backgroundScrim")) BackgroundPrefs.setScrim(context, json.optInt("backgroundScrim", 60))
         if (json.has("backgroundImage")) {
             val b64 = json.optString("backgroundImage", "")

@@ -138,40 +138,14 @@ fun SettingsAppearance(vm: MainViewModel) {
         }
     }
     if (colorDialog) {
-        var hue by remember { mutableFloatStateOf(210f) }
-        var sat by remember { mutableFloatStateOf(0.7f) }
-        var value by remember { mutableFloatStateOf(0.9f) }
-        val preview = com.ertyu.ui.ThemeColors.hsv(hue, sat, value)
-        AlertDialog(
-            onDismissRequest = { colorDialog = false },
-            title = { Text("自定义主题色") },
-            text = {
-                Column {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(preview)
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text("色相 ${hue.toInt()}°", style = MaterialTheme.typography.labelSmall)
-                    Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..360f)
-                    Text("饱和度 ${(sat * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-                    Slider(value = sat, onValueChange = { sat = it }, valueRange = 0f..1f)
-                    Text("亮度 ${(value * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-                    Slider(value = value, onValueChange = { value = it }, valueRange = 0f..1f)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.setCustomPrimary(preview.toArgb().toLong() and 0xFFFFFFFFL)
-                    colorDialog = false
-                    vm.showToast("已应用自定义主题色")
-                }) { Text("应用") }
-            },
-            dismissButton = {
-                TextButton(onClick = { colorDialog = false }) { Text("取消") }
+        ColorPickerDialog(
+            title = "自定义主题色",
+            initialArgb = customPrimary,
+            onDismiss = { colorDialog = false },
+            onApply = {
+                vm.setCustomPrimary(it)
+                colorDialog = false
+                vm.showToast("已应用自定义主题色")
             }
         )
     }
@@ -199,6 +173,121 @@ fun SettingsAppearance(vm: MainViewModel) {
             Spacer(Modifier.width(8.dp))
             Text(label, style = MaterialTheme.typography.bodyLarge)
         }
+    }
+
+    Spacer(Modifier.height(12.dp))
+    Text("界面风格预设", style = MaterialTheme.typography.titleSmall)
+    Text(
+        "一键设置圆角、按钮形状/风格、列表密度与字体（不改颜色与背景）",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Row(Modifier.fillMaxWidth()) {
+        TextButton(onClick = { vm.applyStylePreset(0) }) { Text("标准") }
+        TextButton(onClick = { vm.applyStylePreset(1) }) { Text("简约") }
+        TextButton(onClick = { vm.applyStylePreset(2) }) { Text("圆润") }
+    }
+    Row(Modifier.fillMaxWidth()) {
+        TextButton(onClick = { vm.applyStylePreset(3) }) { Text("经典") }
+        TextButton(onClick = { vm.applyStylePreset(4) }) { Text("科技") }
+    }
+
+    Spacer(Modifier.height(8.dp))
+    Text("全局圆角", style = MaterialTheme.typography.titleSmall)
+    listOf(0 to "标准（默认）", 1 to "小圆角", 2 to "直角", 3 to "大圆角").forEach { (v, label) ->
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { vm.setCornerStyle(v) }.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = settings.cornerStyle == v, onClick = { vm.setCornerStyle(v) })
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
+    Spacer(Modifier.height(8.dp))
+    Text("字体风格", style = MaterialTheme.typography.titleSmall)
+    listOf(0 to "系统默认", 1 to "等宽", 2 to "衬线").forEach { (v, label) ->
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { vm.setFontFamilyStyle(v) }.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = settings.fontFamilyStyle == v, onClick = { vm.setFontFamilyStyle(v) })
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
+    Spacer(Modifier.height(8.dp))
+    Text("字号缩放 ${settings.fontScale}%", style = MaterialTheme.typography.titleSmall)
+    Slider(
+        value = settings.fontScale.toFloat(),
+        onValueChange = { vm.setFontScale(it.toInt()) },
+        valueRange = 85f..130f,
+        steps = 8,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(Modifier.height(8.dp))
+    Text("文字颜色", style = MaterialTheme.typography.titleSmall)
+    var textColorDialog by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Spacer(
+            Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(
+                    if (settings.textColor != 0L) Color(settings.textColor)
+                    else MaterialTheme.colorScheme.onSurface
+                )
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (settings.textColor == 0L) "跟随主题默认" else "已自定义",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                "改正文/标题等文字颜色，次要文字自动淡化",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        TextButton(onClick = { textColorDialog = true }) { Text("调色") }
+        if (settings.textColor != 0L) {
+            TextButton(onClick = { vm.setTextColor(0L) }) { Text("恢复") }
+        }
+    }
+    if (textColorDialog) {
+        ColorPickerDialog(
+            title = "文字颜色",
+            initialArgb = settings.textColor,
+            onDismiss = { textColorDialog = false },
+            onApply = {
+                vm.setTextColor(it)
+                textColorDialog = false
+                vm.showToast("已应用文字颜色")
+            }
+        )
+    }
+
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("标题栏标题居中", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "各页面顶部标题居中显示",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = settings.topBarCenter, onCheckedChange = { vm.setTopBarCenter(it) })
     }
 
     Spacer(Modifier.height(12.dp))

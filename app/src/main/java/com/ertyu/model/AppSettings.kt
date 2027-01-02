@@ -24,7 +24,12 @@ data class AppSettings(
     val dynamicColor: Boolean = false, // Material You 动态取色（Android 12+）
     val customPrimary: Long = 0L, // 自定义主题主色 ARGB（0=未启用，用强调色预设）
     val buttonShape: Int = 0, // 0 胶囊 / 1 圆角 / 2 小圆角 / 3 直角
-    val buttonStyle: Int = 0 // 0 填充 / 1 浅色 / 2 描边 / 3 文字
+    val buttonStyle: Int = 0, // 0 填充 / 1 浅色 / 2 描边 / 3 文字
+    val cornerStyle: Int = 0, // 0 标准 / 1 小圆角 / 2 直角 / 3 大圆角
+    val fontFamilyStyle: Int = 0, // 0 系统 / 1 等宽 / 2 衬线
+    val fontScale: Int = 100, // 全局字号缩放 85..130（百分比）
+    val textColor: Long = 0L, // 自定义正文文字颜色 ARGB（0=默认）
+    val topBarCenter: Boolean = false // 标题栏标题居中
 ) {
     val isSinglePanel: Boolean get() = panelMode == PanelMode.SINGLE
     val isDualPanel: Boolean get() = panelMode == PanelMode.DUAL

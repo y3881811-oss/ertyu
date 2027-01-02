@@ -166,6 +166,11 @@ class MainActivity : ComponentActivity() {
                 dark -> darkColorScheme(primary = accent)
                 else -> lightColorScheme(primary = accent)
             }
+            val themedScheme = if (settings.textColor != 0L) {
+                com.ertyu.ui.ThemeColors.withTextColor(baseScheme, settings.textColor)
+            } else {
+                baseScheme
+            }
             val buttonShape = when (settings.buttonShape) {
                 1 -> RoundedCornerShape(12.dp)
                 2 -> RoundedCornerShape(8.dp)
@@ -181,7 +186,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val hasBg = bgBitmap != null
-            val colorScheme = if (hasBg) baseScheme.copy(background = Color.Transparent) else baseScheme
+            val colorScheme = if (hasBg) themedScheme.copy(background = Color.Transparent) else themedScheme
+            val shapes = com.ertyu.ui.AppThemeExtras.shapes(settings.cornerStyle)
+            val typography = com.ertyu.ui.AppThemeExtras.typography(settings.fontFamilyStyle, settings.fontScale)
             // 硬件键盘快捷键（平板/外接键盘）：F5 刷新、Ctrl+H 隐藏文件、Ctrl+G 网格
             val keyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { try { keyFocus.requestFocus() } catch (_: Throwable) {} }
@@ -222,17 +229,20 @@ class MainActivity : ComponentActivity() {
             }
 
             MaterialTheme(
-                colorScheme = colorScheme
+                colorScheme = colorScheme,
+                shapes = shapes,
+                typography = typography
             ) {
                 CompositionLocalProvider(
                     com.ertyu.ui.LocalListDensity provides settings.listDensity,
                     com.ertyu.ui.LocalAppButtonShape provides buttonShape,
-                    com.ertyu.ui.LocalAppButtonStyle provides settings.buttonStyle
+                    com.ertyu.ui.LocalAppButtonStyle provides settings.buttonStyle,
+                    com.ertyu.ui.LocalTopBarCenterTitle provides settings.topBarCenter
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = if (hasBg) Color.Transparent else colorScheme.surface,
-                        contentColor = baseScheme.onBackground
+                        contentColor = themedScheme.onBackground
                     ) {
                         Box(Modifier.fillMaxSize()) {
                             val bmp = bgBitmap

@@ -30,6 +30,16 @@ object ThemeColors {
     private fun contrastOn(c: Color): Color =
         if (c.luminance() > 0.45f) Color(0xFF1B1B1B) else Color(0xFFFFFFFF)
 
+    /** 自定义正文文字颜色：改 onSurface/onBackground，次要文字用同色的 72% 透明度 */
+    fun withTextColor(base: ColorScheme, argb: Long): ColorScheme {
+        val c = Color(argb)
+        return base.copy(
+            onSurface = c,
+            onBackground = c,
+            onSurfaceVariant = c.copy(alpha = 0.72f)
+        )
+    }
+
     /** HSV(0..360, 0..1, 0..1) → Compose Color（不依赖 Color.hsv API） */
     fun hsv(h: Float, s: Float, v: Float): Color {
         val c = v * s
@@ -45,5 +55,23 @@ object ThemeColors {
         }
         val m = v - c
         return Color(r + m, g + m, b + m, 1f)
+    }
+
+    /** Color → HSV(0..360, 0..1, 0..1) 数组（调色器回显当前颜色用） */
+    fun toHsv(c: Color): FloatArray {
+        val r = c.red
+        val g = c.green
+        val b = c.blue
+        val max = maxOf(r, g, b)
+        val min = minOf(r, g, b)
+        val d = max - min
+        val h = when {
+            d == 0f -> 0f
+            max == r -> (((g - b) / d) % 6f) * 60f
+            max == g -> ((b - r) / d + 2f) * 60f
+            else -> ((r - g) / d + 4f) * 60f
+        }
+        val s = if (max == 0f) 0f else d / max
+        return floatArrayOf((h + 360f) % 360f, s, max)
     }
 }

@@ -27,6 +27,11 @@ object SettingsStore {
     private const val KEY_CUSTOM_PRIMARY = "custom_primary"
     private const val KEY_BUTTON_SHAPE = "button_shape"
     private const val KEY_BUTTON_STYLE = "button_style"
+    private const val KEY_CORNER_STYLE = "corner_style"
+    private const val KEY_FONT_FAMILY = "font_family_style"
+    private const val KEY_FONT_SCALE = "font_scale"
+    private const val KEY_TEXT_COLOR = "text_color"
+    private const val KEY_TOPBAR_CENTER = "topbar_center"
 
     fun load(context: Context): AppSettings {
         val sp = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -62,7 +67,12 @@ object SettingsStore {
             dynamicColor = sp.getBoolean(KEY_DYNAMIC_COLOR, false),
             customPrimary = sp.getLong(KEY_CUSTOM_PRIMARY, 0L),
             buttonShape = sp.getInt(KEY_BUTTON_SHAPE, 0),
-            buttonStyle = sp.getInt(KEY_BUTTON_STYLE, 0)
+            buttonStyle = sp.getInt(KEY_BUTTON_STYLE, 0),
+            cornerStyle = sp.getInt(KEY_CORNER_STYLE, 0),
+            fontFamilyStyle = sp.getInt(KEY_FONT_FAMILY, 0),
+            fontScale = sp.getInt(KEY_FONT_SCALE, 100),
+            textColor = sp.getLong(KEY_TEXT_COLOR, 0L),
+            topBarCenter = sp.getBoolean(KEY_TOPBAR_CENTER, false)
         )
     }
 
@@ -90,6 +100,11 @@ object SettingsStore {
             .putLong(KEY_CUSTOM_PRIMARY, s.customPrimary)
             .putInt(KEY_BUTTON_SHAPE, s.buttonShape)
             .putInt(KEY_BUTTON_STYLE, s.buttonStyle)
+            .putInt(KEY_CORNER_STYLE, s.cornerStyle)
+            .putInt(KEY_FONT_FAMILY, s.fontFamilyStyle)
+            .putInt(KEY_FONT_SCALE, s.fontScale)
+            .putLong(KEY_TEXT_COLOR, s.textColor)
+            .putBoolean(KEY_TOPBAR_CENTER, s.topBarCenter)
             .apply()
     }
 }
