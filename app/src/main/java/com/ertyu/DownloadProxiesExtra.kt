@@ -8,5 +8,7 @@ package com.ertyu
  * Content-Type 为 application/vnd.android.package-archive。
  */
 val extraDownloadProxies = listOf(
-    "https://cors.isteed.cc/" to "高速节点 4 (cors.isteed.cc)"
+    "https://cors.isteed.cc/" to "高速节点 11 (cors.isteed.cc)",
+    "https://pull.bhop.si/" to "高速节点 12 (bhop.si)",
+    "https://gh.idayer.com/" to "高速节点 13 (idayer.com)"
 )

@@ -23,9 +23,16 @@ data class UpdateState(
 
 val downloadProxies = listOf(
     "" to "直连 GitHub (需科学上网或网络较好)",
-    "https://gh-proxy.org/" to "高速节点 1 (美国/香港 CDN)",
-    "https://ghproxy.net/" to "高速节点 2 (法国 CDN)",
-    "https://wget.la/" to "高速节点 3 (多地区 CDN)"
+    "https://wget.la/" to "高速节点 1 (wget.la)",
+    "https://gh-proxy.org/" to "高速节点 2 (gh-proxy.org)",
+    "https://ghp.keleyaa.com/" to "高速节点 3 (keleyaa.com)",
+    "https://ghproxy.felicity.land/" to "高速节点 4 (felicity.land)",
+    "https://g.blfrp.cn/" to "高速节点 5 (blfrp.cn)",
+    "https://github.chenc.dev/" to "高速节点 6 (chenc.dev)",
+    "https://gh.ddlc.top/" to "高速节点 7 (ddlc.top)",
+    "https://gh.07150721.xyz/" to "高速节点 8 (07150721.xyz)",
+    "https://ghproxy.icu/" to "高速节点 9 (ghproxy.icu)",
+    "https://cfgh.ikgy.top/" to "高速节点 10 (ikgy.top)"
 )
 
 val _aboutVisible = MutableStateFlow(false)
