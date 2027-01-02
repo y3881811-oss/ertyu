@@ -25,6 +25,49 @@ object TextCodec {
     const val MAX_READ_BYTES = 8L * 1024 * 1024
     const val SIZE_LIMIT_MESSAGE = "文件超过 8MB，未完整加载（防止闪退）。请用外部编辑器打开。"
 
+    /** 只读文件开头探测编码（BOM → 严格 UTF-8 → GBK），不会整读大文件 */
+    fun detectCharset(file: File): Charset {
+        val head = try {
+            file.inputStream().use { input ->
+                val buf = ByteArray(64 * 1024)
+                var off = 0
+                while (off < buf.size) {
+                    val n = input.read(buf, off, buf.size - off)
+                    if (n < 0) break
+                    off += n
+                }
+                buf.copyOf(off)
+            }
+        } catch (_: Exception) {
+            ByteArray(0)
+        }
+        if (head.size >= 3 && head[0] == 0xEF.toByte() &&
+            head[1] == 0xBB.toByte() && head[2] == 0xBF.toByte()
+        ) return StandardCharsets.UTF_8
+        if (head.size >= 2) {
+            if (head[0] == 0xFF.toByte() && head[1] == 0xFE.toByte()) return StandardCharsets.UTF_16LE
+            if (head[0] == 0xFE.toByte() && head[1] == 0xFF.toByte()) return StandardCharsets.UTF_16BE
+        }
+        // 严格 UTF-8（末尾可能是被截断的半个字符，最多回退 3 字节）
+        for (cut in 0..3) {
+            if (head.size <= cut) break
+            val len = head.size - cut
+            try {
+                val decoder = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                decoder.decode(ByteBuffer.wrap(head, 0, len))
+                return StandardCharsets.UTF_8
+            } catch (_: Exception) {
+            }
+        }
+        return try {
+            Charset.forName("GBK")
+        } catch (_: Exception) {
+            StandardCharsets.UTF_8
+        }
+    }
+
     fun read(file: File): String? {
         // 先看文件大小再读，避免 readBytes 直接 OOM
         val size = try { file.length() } catch (_: Exception) { -1L }

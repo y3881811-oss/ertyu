@@ -153,6 +153,9 @@ dependencies {
     // 后台定时同步（WorkManager）
     implementation(libs.androidx.work.runtime)
 
+    // 大文本编辑器（sora-editor：按行虚拟渲染，内存远低于整段 Compose 文本控件）
+    implementation(libs.sora.editor)
+
     // 二维码生成与解析
     implementation(libs.zxing.core)
 }

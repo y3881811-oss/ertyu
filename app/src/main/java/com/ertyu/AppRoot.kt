@@ -230,6 +230,9 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeLargeTextPreview() }
             LargeTextPreviewScreen(vm)
         }
+        com.ertyu.model.LargeTextEditorHolder.state.collectAsState().value.visible -> {
+            LargeTextEditorScreen(vm)
+        }
         ConnectionManagerHolder.visible.collectAsState().value -> {
             BackHandler { vm.closeConnectionManager() }
             ConnectionManagerScreen(vm)

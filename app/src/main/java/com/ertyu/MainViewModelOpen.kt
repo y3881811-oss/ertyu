@@ -54,7 +54,11 @@ fun MainViewModel.openInEditor(item: FileItem) {
     else if (item.uri.scheme == "file") runCatching { java.io.File(item.path).length() }.getOrDefault(0L)
     else 0L
     if (size > LARGE_TEXT_EDIT_LIMIT) {
-        openLargeTextPreview(item)
+        if (item.uri.scheme == "file" && size <= LARGE_TEXT_EDITOR_MAX) {
+            openLargeTextEditor(item)
+        } else {
+            openLargeTextPreview(item)
+        }
         return
     }
     syncEditorTab()   // 把当前编辑中的文件留作一个标签
@@ -66,7 +70,11 @@ fun MainViewModel.openInEditor(item: FileItem) {
         if (text == com.ertyu.engine.TextCodec.SIZE_LIMIT_MESSAGE) {
             // 列表里拿不到大小（如 SAF），但读取时发现过大：同样转只读预览
             _editor.update { s -> s.copy(isOpen = false, isLoading = false) }
-            openLargeTextPreview(item)
+            if (item.uri.scheme == "file" && java.io.File(item.path).length() <= LARGE_TEXT_EDITOR_MAX) {
+                openLargeTextEditor(item)
+            } else {
+                openLargeTextPreview(item)
+            }
             return@launch
         }
         _editor.update { s ->
