@@ -35,12 +35,18 @@ fun MainViewModel.startUpdateDownload(url: String) {
     val dir = File(app.cacheDir, "updates").apply { mkdirs() }
     val fileName = url.substringBefore('?').substringAfterLast('/').ifBlank { "update.apk" }
     val dest = File(dir, fileName)
-    val sumsUrl = url.substringBefore('?').substringBeforeLast('/') + "/SHA256SUMS.txt"
+
+    // 当前选中节点排最前，其余节点作为备用（直连放最后），失败自动切换
+    val (selectedPrefix, baseUrl) = splitUpdateProxy(url)
+    val allPrefixes = (downloadProxies + extraDownloadProxies).map { it.first }.distinct()
+    val fallbackPrefixes = allPrefixes.filter { it.isNotEmpty() && it != selectedPrefix } + listOf("")
+    val candidates = (listOf(selectedPrefix) + fallbackPrefixes).distinct()
+        .map { if (it.isEmpty()) baseUrl else "$it$baseUrl" }
 
     // 顺手清掉上几次留下的旧包/半包，只保留本次要下的文件
     com.ertyu.engine.UpdateCacheCleaner.clean(app, keep = dest)
 
-    AppLogger.i("Update", "开始下载更新: $url")
+    AppLogger.i("Update", "开始下载更新: ${candidates.first()}")
     com.ertyu.engine.UpdatePause.paused = false
     com.ertyu.engine.UpdatePause.cancelled = false
     UpdateDownloadHolder.state.value = UpdateDownloadState(visible = true, phase = "连接中…")
@@ -55,47 +61,81 @@ fun MainViewModel.startUpdateDownload(url: String) {
 
     UpdateJobs.job = viewModelScope.launch {
         try {
-            // 1) 取校验和（拿不到不致命，后面还有签名校验兜底）
-            val sumsText = UpdateDownloader.fetchText(sumsUrl)
-            val expected = sumsText?.let { UpdateVerifier.parseSums(it)[fileName] }
+            fun sumsUrlOf(target: String): String =
+                target.substringBefore('?').substringBeforeLast('/') + "/SHA256SUMS.txt"
+
+            // 1) 取校验和（当前节点拿不到不致命：下载成功后再用成功的节点补取，仍有签名校验兜底）
+            var expected: String? = UpdateDownloader.fetchText(sumsUrlOf(candidates.first()))
+                ?.let { UpdateVerifier.parseSums(it)[fileName] }
             if (expected != null) {
                 AppLogger.i("Update", "已获取 SHA256: $expected")
             } else {
-                AppLogger.i("Update", "未取到 SHA256SUMS.txt，仅做签名校验")
+                AppLogger.i("Update", "当前节点未取到 SHA256SUMS.txt，下载后再补取")
             }
 
-            // 2) 下载
-            UpdateDownloadHolder.state.update { it.copy(phase = "下载中…") }
-            val dl = UpdateDownloader.download(url, dest) { done, total ->
-                if (com.ertyu.engine.UpdatePause.cancelled) return@download
-                val safeDone = done.coerceAtMost(total)
-                UpdateDownloadHolder.state.update {
-                    it.copy(
-                        phase = "下载中…",
-                        downloaded = safeDone,
-                        total = total,
-                        percent = if (total > 0) ((safeDone * 100) / total).toInt().coerceIn(0, 100) else 0
-                    )
+            // 2) 下载：当前节点失败自动切换下一个节点
+            var lastError: String? = null
+            var okUrl: String? = null
+            for ((index, candidate) in candidates.withIndex()) {
+                if (index > 0) {
+                    UpdateDownloadHolder.state.update {
+                        it.copy(
+                            phase = "切换备用节点（${index + 1}/${candidates.size}）…",
+                            downloaded = 0, total = 0, percent = 0
+                        )
+                    }
+                    AppLogger.i("Update", "尝试备用节点（${index + 1}/${candidates.size}）: $candidate")
+                    cleanUpdatePartials(dest)
                 }
-            }
-            if (dl.isFailure) {
+                UpdateDownloadHolder.state.update { it.copy(phase = "下载中…") }
+                val dl = UpdateDownloader.download(candidate, dest) { done, total ->
+                    if (com.ertyu.engine.UpdatePause.cancelled) return@download
+                    val safeDone = done.coerceAtMost(total)
+                    UpdateDownloadHolder.state.update {
+                        it.copy(
+                            phase = "下载中…",
+                            downloaded = safeDone,
+                            total = total,
+                            percent = if (total > 0) ((safeDone * 100) / total).toInt().coerceIn(0, 100) else 0
+                        )
+                    }
+                }
+                if (dl.isSuccess) {
+                    okUrl = candidate
+                    break
+                }
                 val ex = dl.exceptionOrNull()
-                if (ex is com.ertyu.engine.UpdateCancelledException) {
+                if (ex is com.ertyu.engine.UpdateCancelledException || com.ertyu.engine.UpdatePause.cancelled) {
                     AppLogger.i("Update", "用户取消下载")
                     TaskCenter.finish(taskId, false, "已取消")
                     UpdateDownloadHolder.state.update { it.copy(phase = "已取消", error = null) }
-                } else {
-                    fail(ex?.message ?: "下载失败")
+                    return@launch
                 }
+                if (ex is kotlinx.coroutines.CancellationException) throw ex
+                lastError = ex?.message ?: "下载失败"
+                AppLogger.e("Update", "节点失败：$candidate（$lastError）")
+                cleanUpdatePartials(dest)
+            }
+            if (okUrl == null) {
+                fail(lastError ?: "下载失败")
                 return@launch
             }
             AppLogger.i("Update", "下载完成: ${dest.name}（${ItemSizeEngine.format(dest.length())}）")
 
+            // 2.5) 当前节点没拿到校验和时，用下载成功的节点再取一次
+            if (expected == null) {
+                expected = UpdateDownloader.fetchText(sumsUrlOf(okUrl))
+                    ?.let { UpdateVerifier.parseSums(it)[fileName] }
+                if (expected != null) AppLogger.i("Update", "已获取 SHA256: $expected")
+                else AppLogger.i("Update", "未取到 SHA256SUMS.txt，仅做签名校验")
+            }
+
             // 3) SHA256
             UpdateDownloadHolder.state.update { it.copy(phase = "校验文件…") }
-            if (expected != null) {
+            val expectedSha = expected
+            if (expectedSha != null) {
                 val actual = UpdateVerifier.sha256Of(dest)
-                if (actual == null || !actual.equals(expected, ignoreCase = true)) {
+                if (actual == null || !actual.equals(expectedSha, ignoreCase = true)) {
                     dest.delete()
                     fail("SHA256 不一致，文件可能被篡改或下载不完整")
                     return@launch
@@ -190,4 +230,21 @@ private fun triggerInstall(context: Context, apk: File): Boolean = try {
 } catch (e: Exception) {
     AppLogger.e("Update", "启动安装失败", e)
     false
+}
+
+/** 把「代理前缀 + GitHub 地址」拆成 (前缀, 原始地址)；直连返回 "" */
+private fun splitUpdateProxy(url: String): Pair<String, String> {
+    for ((prefix, _) in downloadProxies + extraDownloadProxies) {
+        if (prefix.isNotEmpty() && url.startsWith(prefix)) return prefix to url.removePrefix(prefix)
+    }
+    return "" to url
+}
+
+/** 切换下载节点前清掉上一个节点留下的半成品，避免不同节点分片混用 */
+private fun cleanUpdatePartials(dest: File) {
+    try { dest.delete() } catch (_: Exception) {}
+    try { File(dest.parentFile, dest.name + ".part").delete() } catch (_: Exception) {}
+    for (i in 0 until 4) {
+        try { File(dest.parentFile, "${dest.name}.part.$i").delete() } catch (_: Exception) {}
+    }
 }

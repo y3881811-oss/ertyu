@@ -8,6 +8,5 @@ package com.ertyu
  * Content-Type 为 application/vnd.android.package-archive。
  */
 val extraDownloadProxies = listOf(
-    "https://github.boki.moe/" to "高速节点 5 (github.boki.moe)",
-    "https://cors.isteed.cc/" to "高速节点 6 (cors.isteed.cc)"
+    "https://cors.isteed.cc/" to "高速节点 4 (cors.isteed.cc)"
 )
