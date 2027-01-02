@@ -213,6 +213,10 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeOperationHistory() }
             OperationHistoryScreen(vm)
         }
+        com.ertyu.model.ExternalStorageHolder.visible.collectAsState().value -> {
+            BackHandler { vm.closeExternalStorage() }
+            ExternalStorageScreen(vm)
+        }
         ConnectionManagerHolder.visible.collectAsState().value -> {
             BackHandler { vm.closeConnectionManager() }
             ConnectionManagerScreen(vm)

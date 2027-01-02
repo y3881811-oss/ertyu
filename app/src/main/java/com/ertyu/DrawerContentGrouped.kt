@@ -120,6 +120,7 @@ fun DrawerContentGrouped(
             // ===== 1. 存储位置 =====
             DrawerGroup("存储位置", Icons.Default.SdCard) {
                 DrawerItem("SAF 授权目录…", Icons.Default.Link) { onDismiss(); com.ertyu.model.SafManagerHolder.visible.value = true }
+                DrawerItem("外接存储（USB OTG / SD 卡）", Icons.Default.SdCard) { onDismiss(); vm.openExternalStorage() }
                 volumes.forEach { vol ->
                     DrawerItem(vol.name, if (vol.isInternal) Icons.Default.PhoneAndroid else Icons.Default.SdCard) {
                         onDismiss()
