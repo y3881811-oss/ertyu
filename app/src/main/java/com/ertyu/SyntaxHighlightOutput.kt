@@ -15,7 +15,16 @@ class SyntaxHighlightOutput(private val ext: String) : OutputTransformation {
         val text = originalText.toString()
         if (text.length > MAX_LEN) return  // 长文本不高亮（防 OOM）
 
-        COMMENT.findAll(text).forEach { addHighlight(this, it.range, C_COMMENT) }
+        val markup = ext in MARKUP_EXTS
+        if (markup) {
+            TAG.findAll(text).forEach { addHighlight(this, it.range, C_KEYWORD) }
+        }
+        val commentRegex = when {
+            markup -> HTML_COMMENT
+            ext == "css" -> CSS_COMMENT
+            else -> COMMENT
+        }
+        commentRegex.findAll(text).forEach { addHighlight(this, it.range, C_COMMENT) }
         STRING.findAll(text).forEach { addHighlight(this, it.range, C_STRING) }
         if (ext in CODE_EXTS) {
             KEYWORD.findAll(text).forEach { addHighlight(this, it.range, C_KEYWORD) }
@@ -34,9 +43,16 @@ class SyntaxHighlightOutput(private val ext: String) : OutputTransformation {
         private val C_STRING = Color(0xFF008000)
         private val C_COMMENT = Color(0xFF808080)
         private const val MAX_LEN = 200_000
-        private val SUPPORTED = setOf("kt", "java", "kts", "xml", "json", "gradle", "properties", "yml", "yaml")
+        private val SUPPORTED = setOf(
+            "kt", "java", "kts", "xml", "json", "gradle", "properties", "yml", "yaml",
+            "html", "htm", "xhtml", "svg", "css", "js"
+        )
+        private val MARKUP_EXTS = setOf("html", "htm", "xhtml", "xml", "svg")
         private val CODE_EXTS = setOf("kt", "java", "kts", "gradle")
         private val COMMENT = Regex("""(//.*|/\*[\s\S]*?\*/)""")
+        private val HTML_COMMENT = Regex("""<!--[\s\S]*?-->""")
+        private val CSS_COMMENT = Regex("""/\*[\s\S]*?\*/""")
+        private val TAG = Regex("""<[^>]+>""")
         private val STRING = Regex("""("(?:\\.|[^"\\])*")""")
         private val KEYWORD = Regex("""\b(fun|val|var|class|object|interface|if|else|when|for|while|return|import|package|public|private|protected|override|open|abstract|suspend|data|sealed|companion|true|false|null|this|super|is|as|in|out|throw|try|catch|finally|new)\b""")
     }

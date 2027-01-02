@@ -245,6 +245,9 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeEditor() }
             EditorScreen(vm)
         }
+        com.ertyu.model.WebPageHolder.state.collectAsState().value.visible -> {
+            WebPageScreen(vm)
+        }
         imageViewer.isOpen -> {
             BackHandler { vm.closeImageViewer() }
             ImageViewerScreen(vm)
