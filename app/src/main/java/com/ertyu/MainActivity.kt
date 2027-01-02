@@ -12,6 +12,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.remember
@@ -45,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -155,8 +158,19 @@ class MainActivity : ComponentActivity() {
             val baseScheme = when {
                 settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
                     if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
+                settings.customPrimary != 0L -> com.ertyu.ui.ThemeColors.withCustomPrimary(
+                    if (dark) darkColorScheme(primary = accent) else lightColorScheme(primary = accent),
+                    settings.customPrimary,
+                    dark
+                )
                 dark -> darkColorScheme(primary = accent)
                 else -> lightColorScheme(primary = accent)
+            }
+            val buttonShape = when (settings.buttonShape) {
+                1 -> RoundedCornerShape(12.dp)
+                2 -> RoundedCornerShape(8.dp)
+                3 -> RoundedCornerShape(0.dp)
+                else -> CircleShape
             }
             // 自定义背景图片：图片铺在根布局底层，主题的 background 变透明让各屏透出来
             val bgPath by com.ertyu.engine.BackgroundPrefs.path.collectAsState()
@@ -210,7 +224,11 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(
                 colorScheme = colorScheme
             ) {
-                CompositionLocalProvider(com.ertyu.ui.LocalListDensity provides settings.listDensity) {
+                CompositionLocalProvider(
+                    com.ertyu.ui.LocalListDensity provides settings.listDensity,
+                    com.ertyu.ui.LocalAppButtonShape provides buttonShape,
+                    com.ertyu.ui.LocalAppButtonStyle provides settings.buttonStyle
+                ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = if (hasBg) Color.Transparent else colorScheme.surface,

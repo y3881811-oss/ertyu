@@ -1,5 +1,7 @@
 package com.ertyu.ui
 
+import com.ertyu.TextButton
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll

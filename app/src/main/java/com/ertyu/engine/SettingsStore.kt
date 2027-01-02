@@ -24,6 +24,9 @@ object SettingsStore {
     private const val KEY_ACCENT_COLOR = "accent_color"
     private const val KEY_LIST_DENSITY = "list_density"
     private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+    private const val KEY_CUSTOM_PRIMARY = "custom_primary"
+    private const val KEY_BUTTON_SHAPE = "button_shape"
+    private const val KEY_BUTTON_STYLE = "button_style"
 
     fun load(context: Context): AppSettings {
         val sp = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -56,7 +59,10 @@ object SettingsStore {
             themeMode = sp.getInt(KEY_THEME_MODE, 0),
             accentColor = sp.getInt(KEY_ACCENT_COLOR, 0),
             listDensity = sp.getInt(KEY_LIST_DENSITY, 1),
-            dynamicColor = sp.getBoolean(KEY_DYNAMIC_COLOR, false)
+            dynamicColor = sp.getBoolean(KEY_DYNAMIC_COLOR, false),
+            customPrimary = sp.getLong(KEY_CUSTOM_PRIMARY, 0L),
+            buttonShape = sp.getInt(KEY_BUTTON_SHAPE, 0),
+            buttonStyle = sp.getInt(KEY_BUTTON_STYLE, 0)
         )
     }
 
@@ -81,6 +87,9 @@ object SettingsStore {
             .putInt(KEY_ACCENT_COLOR, s.accentColor)
             .putInt(KEY_LIST_DENSITY, s.listDensity)
             .putBoolean(KEY_DYNAMIC_COLOR, s.dynamicColor)
+            .putLong(KEY_CUSTOM_PRIMARY, s.customPrimary)
+            .putInt(KEY_BUTTON_SHAPE, s.buttonShape)
+            .putInt(KEY_BUTTON_STYLE, s.buttonStyle)
             .apply()
     }
 }

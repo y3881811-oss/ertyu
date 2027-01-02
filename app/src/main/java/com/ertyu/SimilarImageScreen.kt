@@ -1,5 +1,7 @@
 package com.ertyu
 
+import com.ertyu.Button
+
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable

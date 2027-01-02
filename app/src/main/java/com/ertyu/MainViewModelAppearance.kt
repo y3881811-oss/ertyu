@@ -22,3 +22,21 @@ fun MainViewModel.setDynamicColor(enabled: Boolean) {
     SettingsStore.save(getApplication(), _settingsState.value)
     AppLogger.i("Settings", "Material You 动态取色 -> $enabled")
 }
+
+fun MainViewModel.setCustomPrimary(argb: Long) {
+    _settingsState.update { it.copy(customPrimary = argb) }
+    SettingsStore.save(getApplication(), _settingsState.value)
+    AppLogger.i("Settings", "自定义主题色 -> ${argb.toString(16)}")
+}
+
+fun MainViewModel.setButtonShape(style: Int) {
+    _settingsState.update { it.copy(buttonShape = style.coerceIn(0, 3)) }
+    SettingsStore.save(getApplication(), _settingsState.value)
+    AppLogger.i("Settings", "按钮形状 -> ${style.coerceIn(0, 3)}")
+}
+
+fun MainViewModel.setButtonStyle(style: Int) {
+    _settingsState.update { it.copy(buttonStyle = style.coerceIn(0, 3)) }
+    SettingsStore.save(getApplication(), _settingsState.value)
+    AppLogger.i("Settings", "按钮风格 -> ${style.coerceIn(0, 3)}")
+}

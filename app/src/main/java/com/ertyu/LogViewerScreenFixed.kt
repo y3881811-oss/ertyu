@@ -1,5 +1,9 @@
 package com.ertyu
 
+import com.ertyu.OutlinedButton
+
+import com.ertyu.TextButton
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll

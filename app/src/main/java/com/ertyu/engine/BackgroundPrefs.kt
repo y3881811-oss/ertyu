@@ -29,28 +29,51 @@ object BackgroundPrefs {
 
     /** 选图回调里调用：复制到 filesDir 并生效 */
     fun setImage(context: Context, uri: Uri): Boolean {
-        val tmp = File(context.filesDir, "$FILE_NAME.tmp")
-        val target = File(context.filesDir, FILE_NAME)
         return try {
             val input = context.contentResolver.openInputStream(uri) ?: return false
-            input.use { ins ->
-                tmp.outputStream().use { out -> ins.copyTo(out, 64 * 1024) }
-            }
-            if (tmp.length() <= 0L) {
-                tmp.delete()
-                return false
-            }
-            if (target.exists()) target.delete()
-            if (!tmp.renameTo(target)) {
-                tmp.copyTo(target, overwrite = true)
-                tmp.delete()
-            }
-            path.value = target.absolutePath
-            true
+            input.use { saveStream(context, it) }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** 直接写入图片字节（主题包导入用） */
+    fun setImageBytes(context: Context, bytes: ByteArray): Boolean {
+        if (bytes.isEmpty()) return false
+        return try {
+            val tmp = File(context.filesDir, "$FILE_NAME.tmp")
+            tmp.writeBytes(bytes)
+            finishSave(context, tmp)
+        } catch (_: Exception) {
+            try { File(context.filesDir, "$FILE_NAME.tmp").delete() } catch (_: Exception) {}
+            false
+        }
+    }
+
+    private fun saveStream(context: Context, input: java.io.InputStream): Boolean {
+        val tmp = File(context.filesDir, "$FILE_NAME.tmp")
+        return try {
+            tmp.outputStream().use { out -> input.copyTo(out, 64 * 1024) }
+            finishSave(context, tmp)
         } catch (_: Exception) {
             try { tmp.delete() } catch (_: Exception) {}
             false
         }
+    }
+
+    private fun finishSave(context: Context, tmp: File): Boolean {
+        val target = File(context.filesDir, FILE_NAME)
+        if (tmp.length() <= 0L) {
+            tmp.delete()
+            return false
+        }
+        if (target.exists()) target.delete()
+        if (!tmp.renameTo(target)) {
+            tmp.copyTo(target, overwrite = true)
+            tmp.delete()
+        }
+        path.value = target.absolutePath
+        return true
     }
 
     fun clear(context: Context) {
