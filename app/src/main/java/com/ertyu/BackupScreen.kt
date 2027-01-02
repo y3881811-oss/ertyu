@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,30 @@ fun BackupScreen(vm: MainViewModel) {
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            val context = LocalContext.current
+            var bgSync by remember { mutableStateOf(com.ertyu.engine.BackupScheduler.isEnabled(context)) }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("后台定时同步", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "每 6 小时在后台检查到期备份（系统可能延迟执行）",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = bgSync,
+                    onCheckedChange = { enabled ->
+                        bgSync = enabled
+                        com.ertyu.engine.BackupScheduler.setEnabled(context, enabled)
+                        vm.showToast(if (enabled) "已开启后台定时同步" else "已关闭后台定时同步")
+                    }
+                )
+            }
+            HorizontalDivider()
             if (state.busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(state.progressText, style = MaterialTheme.typography.labelSmall,

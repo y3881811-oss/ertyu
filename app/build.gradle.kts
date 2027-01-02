@@ -150,6 +150,9 @@ dependencies {
     // EXIF 图片信息提取
     implementation(libs.androidx.exifinterface)
 
+    // 后台定时同步（WorkManager）
+    implementation(libs.androidx.work.runtime)
+
     // 二维码生成与解析
     implementation(libs.zxing.core)
 }
