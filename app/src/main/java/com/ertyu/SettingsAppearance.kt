@@ -294,6 +294,24 @@ fun SettingsAppearance(vm: MainViewModel) {
         Switch(checked = settings.topBarCenter, onCheckedChange = { vm.setTopBarCenter(it) })
     }
 
+    Spacer(Modifier.height(8.dp))
+    Text("应用图标", style = MaterialTheme.typography.titleSmall)
+    Text(
+        "切换桌面启动器图标（切换后桌面图标可能延迟几秒更新）",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    com.ertyu.engine.AppIcons.labels.forEachIndexed { index, label ->
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { vm.setAppIcon(index) }.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = settings.appIcon == index, onClick = { vm.setAppIcon(index) })
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
     Spacer(Modifier.height(12.dp))
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -470,6 +488,20 @@ fun SettingsAppearance(vm: MainViewModel) {
                 vm.showToast("已移除主题包")
             }) { Text("移除") }
         }
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("主题画廊", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "查看已导入的主题包预览并一键切换",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        TextButton(onClick = { ThemeGalleryHolder.visible.value = true }) { Text("打开") }
     }
     Row(
         Modifier.fillMaxWidth().padding(vertical = 8.dp),

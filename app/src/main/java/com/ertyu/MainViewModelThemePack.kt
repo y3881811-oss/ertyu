@@ -80,6 +80,7 @@ fun MainViewModel.exportThemePack(context: Context, uri: Uri): Boolean {
         json.put("backgroundScrim", BackgroundPrefs.scrim.value)
         json.put("effects", effectName(s.effectStyle))
         json.put("panelAlpha", s.panelAlpha)
+        json.put("appIcon", com.ertyu.engine.AppIcons.nameOf(s.appIcon))
         val primary = if (s.customPrimary != 0L) {
             s.customPrimary
         } else {
@@ -178,12 +179,20 @@ private fun MainViewModel.applyPackSettings(context: Context) {
     d.backgroundScrim?.let { BackgroundPrefs.setScrim(context, it) }
     d.panelAlpha?.let { setPanelAlpha(it) }
     d.effects?.let { setEffectStyle(effectId(it)) }
+    d.appIcon?.let { setAppIcon(it) }
     if (d.light != null || d.dark != null) {
         // 调色板接管配色，避免旧的单色/动态取色盖住
         setCustomPrimary(0L)
         setTextColor(0L)
         setDynamicColor(false)
     }
+}
+
+/** 主题画廊一键切换：激活指定目录里的主题包并应用其设置 */
+fun MainViewModel.activateThemePack(context: Context, dir: String): Boolean {
+    if (!ThemePackStore.activate(context, dir)) return false
+    applyPackSettings(context)
+    return true
 }
 
 /** 移除当前主题包（同时删掉它的素材目录） */

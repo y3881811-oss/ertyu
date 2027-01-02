@@ -46,6 +46,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
             }
             val accent = com.ertyu.ui.AccentPalette.colorOf(settings.accentColor)
             val pack by com.ertyu.engine.ThemePackStore.data.collectAsState()
+            val splashShown by com.ertyu.engine.ThemePackStore.splashShown.collectAsState()
             val packPalette = pack?.palette(dark)
             val baseScheme = when {
                 packPalette != null -> com.ertyu.ui.ThemePackColors.apply(
@@ -215,6 +217,16 @@ class MainActivity : ComponentActivity() {
                     content
                 )
             }
+            androidx.compose.runtime.SideEffect {
+                try {
+                    window.statusBarColor = baseScheme.background.toArgb()
+                    window.navigationBarColor = baseScheme.background.toArgb()
+                    val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                    controller.isAppearanceLightStatusBars = !dark
+                    controller.isAppearanceLightNavigationBars = !dark
+                } catch (_: Throwable) {
+                }
+            }
             // 硬件键盘快捷键（平板/外接键盘）：F5 刷新、Ctrl+H 隐藏文件、Ctrl+G 网格
             val keyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { try { keyFocus.requestFocus() } catch (_: Throwable) {} }
@@ -233,6 +245,10 @@ class MainActivity : ComponentActivity() {
 
             // 到期备份任务在启动时跑一次
             LaunchedEffect(Unit) { try { vm.runDueBackups() } catch (_: Throwable) {} }
+            // 应用图标风格（上次设置可能与 alias 状态不一致，启动时校正）
+            LaunchedEffect(settings.appIcon) {
+                com.ertyu.engine.AppIcons.apply(applicationContext, settings.appIcon)
+            }
             // 应用锁：启动时校验
             LaunchedEffect(Unit) {
                 if (com.ertyu.engine.AppLockEngine.isEnabled(this@MainActivity)) {
@@ -296,6 +312,12 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 AppRoot(vm)
                                 MemoryOverlay(vm)
+                            }
+                            val illustrationPath = pack?.illustration
+                            if (!splashShown && illustrationPath != null) {
+                                com.ertyu.ui.ThemeSplash(pack?.name ?: "EYU", illustrationPath) {
+                                    com.ertyu.engine.ThemePackStore.splashShown.value = true
+                                }
                             }
                         }
                     }

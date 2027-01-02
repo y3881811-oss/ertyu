@@ -34,6 +34,7 @@ object SettingsStore {
     private const val KEY_TOPBAR_CENTER = "topbar_center"
     private const val KEY_EFFECT_STYLE = "effect_style"
     private const val KEY_PANEL_ALPHA = "panel_alpha"
+    private const val KEY_APP_ICON = "app_icon"
 
     fun load(context: Context): AppSettings {
         val sp = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -76,7 +77,8 @@ object SettingsStore {
             textColor = sp.getLong(KEY_TEXT_COLOR, 0L),
             topBarCenter = sp.getBoolean(KEY_TOPBAR_CENTER, false),
             effectStyle = sp.getInt(KEY_EFFECT_STYLE, 0),
-            panelAlpha = sp.getInt(KEY_PANEL_ALPHA, 100)
+            panelAlpha = sp.getInt(KEY_PANEL_ALPHA, 100),
+            appIcon = sp.getInt(KEY_APP_ICON, 0)
         )
     }
 
@@ -111,6 +113,7 @@ object SettingsStore {
             .putBoolean(KEY_TOPBAR_CENTER, s.topBarCenter)
             .putInt(KEY_EFFECT_STYLE, s.effectStyle)
             .putInt(KEY_PANEL_ALPHA, s.panelAlpha)
+            .putInt(KEY_APP_ICON, s.appIcon)
             .apply()
     }
 }

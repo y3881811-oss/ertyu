@@ -48,13 +48,15 @@ data class ThemePackData(
     val fontFamilyStyle: Int? = null,
     val fontScale: Int? = null,
     val topBarCenter: Boolean? = null,
-    val backgroundScrim: Int? = null
+    val backgroundScrim: Int? = null,
+    val appIcon: Int? = null
 ) {
     fun palette(darkMode: Boolean): ThemePalette? =
         (if (darkMode) (dark ?: light) else (light ?: dark))?.takeIf { it.hasColors }
     val backgroundFile: String? get() = background?.takeIf { File(it).isFile }
     val fontFile: String? get() = font?.takeIf { File(it).isFile }
     val previewFile: String? get() = preview?.takeIf { File(it).isFile }
+    val hasGradient: Boolean get() = light?.hasGradient == true || dark?.hasGradient == true
 }
 
 /**
@@ -68,6 +70,8 @@ object ThemePackStore {
     const val MAX_ZIP_BYTES = 20L * 1024 * 1024
 
     val data = MutableStateFlow<ThemePackData?>(null)
+    /** 主题启动页（立绘）是否已展示过（每次进程只显示一次） */
+    val splashShown = MutableStateFlow(false)
 
     fun init(context: Context) {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -111,7 +115,8 @@ object ThemePackStore {
                 fontFamilyStyle = if (json.has("fontFamilyStyle")) json.optInt("fontFamilyStyle", 0) else null,
                 fontScale = if (json.has("fontScale")) json.optInt("fontScale", 100) else null,
                 topBarCenter = if (json.has("topBarCenter")) json.optBoolean("topBarCenter", false) else null,
-                backgroundScrim = if (json.has("backgroundScrim")) json.optInt("backgroundScrim", 60) else null
+                backgroundScrim = if (json.has("backgroundScrim")) json.optInt("backgroundScrim", 60) else null,
+                appIcon = if (json.has("appIcon")) AppIcons.idOf(json.optString("appIcon", "default")) else null
             )
         } catch (_: Throwable) {
             null
@@ -170,9 +175,23 @@ object ThemePackStore {
             .edit().remove(KEY_ACTIVE).apply()
     }
 
+    /** 已导入的全部主题包（画廊用，按导入时间倒序） */
+    fun listPacks(context: Context): List<ThemePackData> {
+        val root = File(context.filesDir, "themes")
+        if (!root.isDirectory) return emptyList()
+        return try {
+            root.listFiles()
+                ?.filter { it.isDirectory && File(it, THEME_FILE).isFile }
+                ?.sortedByDescending { it.lastModified() }
+                ?.mapNotNull { parse(it.absolutePath) }
+                ?: emptyList()
+        } catch (_: Throwable) {
+            emptyList()
+        }
+    }
+
     /** 导入 zip 主题包（theme.json + assets/）。成功返回 true。 */
     fun importZip(context: Context, input: InputStream): Boolean {
-        val oldDir = data.value?.dir
         val root = File(context.filesDir, "themes")
         val dir = File(root, "t" + System.currentTimeMillis())
         if (!dir.mkdirs()) return false
@@ -212,8 +231,15 @@ object ThemePackStore {
             }
             if (!File(dir, THEME_FILE).isFile) throw IllegalStateException("no theme.json")
             if (!activate(context, dir.absolutePath)) throw IllegalStateException("bad theme")
-            if (!oldDir.isNullOrBlank() && oldDir != dir.absolutePath) {
-                deletePackDir(context, oldDir)
+            // 保留已导入的多个主题包（供主题画廊一键切换），只限制总数 <= 30
+            try {
+                val dirs = root.listFiles()?.filter { it.isDirectory }?.sortedBy { it.lastModified() } ?: emptyList()
+                if (dirs.size > 30) {
+                    dirs.take(dirs.size - 30).forEach {
+                        if (it.absolutePath != dir.absolutePath) it.deleteRecursively()
+                    }
+                }
+            } catch (_: Exception) {
             }
             return true
         } catch (_: Throwable) {

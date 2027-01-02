@@ -31,7 +31,8 @@ data class AppSettings(
     val textColor: Long = 0L, // 自定义正文文字颜色 ARGB（0=默认）
     val topBarCenter: Boolean = false, // 标题栏标题居中
     val effectStyle: Int = 0, // 背景动效：0 关闭 / 1 花瓣 / 2 星光 / 3 花瓣+星光
-    val panelAlpha: Int = 100 // 面板/卡片不透明度 40..100
+    val panelAlpha: Int = 100, // 面板/卡片不透明度 40..100
+    val appIcon: Int = 0 // 应用图标：0 默认 / 1 粉 / 2 紫 / 3 蓝 / 4 墨
 ) {
     val isSinglePanel: Boolean get() = panelMode == PanelMode.SINGLE
     val isDualPanel: Boolean get() = panelMode == PanelMode.DUAL

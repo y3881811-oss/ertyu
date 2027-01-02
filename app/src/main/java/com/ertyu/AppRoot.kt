@@ -178,6 +178,10 @@ fun AppRoot(vm: MainViewModel) {
 
     // ================== 页面路由 ==================
     when {
+        ThemeGalleryHolder.visible.collectAsState().value -> {
+            BackHandler { ThemeGalleryHolder.visible.value = false }
+            ThemeGalleryScreen(vm)
+        }
         HistoryCleanupHolder.visible.collectAsState().value -> {
             BackHandler { HistoryCleanupHolder.visible.value = false }
             HistoryCleanupScreen(vm)

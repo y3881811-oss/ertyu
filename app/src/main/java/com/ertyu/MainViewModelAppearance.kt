@@ -105,3 +105,11 @@ fun MainViewModel.setPanelAlpha(percent: Int) {
     SettingsStore.save(getApplication(), _settingsState.value)
     AppLogger.i("Settings", "面板不透明度 -> ${percent.coerceIn(40, 100)}")
 }
+
+fun MainViewModel.setAppIcon(index: Int) {
+    val i = index.coerceIn(0, 4)
+    _settingsState.update { it.copy(appIcon = i) }
+    SettingsStore.save(getApplication(), _settingsState.value)
+    com.ertyu.engine.AppIcons.apply(getApplication(), i)
+    AppLogger.i("Settings", "应用图标 -> $i")
+}
