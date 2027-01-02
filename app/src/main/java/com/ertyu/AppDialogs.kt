@@ -13,4 +13,5 @@ fun AppDialogs(vm: MainViewModel) {
     DialogTransferProgress(vm)
     SmbConnectDialog(vm)
     ImageToolsDialog(vm)
+    DlnaCastDialog(vm)
 }
