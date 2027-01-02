@@ -124,7 +124,7 @@ object ZipEngine {
                             if (file.length() == 0L) {
                                 compressionMethod = CompressionMethod.STORE
                             } else {
-                                compressionLevel = level
+                                setCompressionLevel(level)
                             }
                         }
                         if (!password.isNullOrEmpty() && !file.isDirectory) {

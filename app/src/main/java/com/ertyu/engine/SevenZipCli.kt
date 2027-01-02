@@ -75,6 +75,7 @@ object SevenZipCli {
             } catch (e: Exception) {
                 return@withContext Result.failure(IllegalStateException("7zz 无法启动：${e.message}"))
             }
+            onPercent(0)
             val output = StringBuilder()
             var lastPercent = -1
             val percentRegex = Regex("^\\s*(\\d{1,3})%")
