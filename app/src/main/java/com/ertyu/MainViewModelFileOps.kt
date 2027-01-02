@@ -7,6 +7,10 @@ import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.ertyu.engine.AppLogger
 import com.ertyu.engine.ArchiveEngine
+import com.ertyu.engine.FileOpItem
+import com.ertyu.engine.FileOpRecord
+import com.ertyu.engine.FileOpType
+import com.ertyu.engine.OperationHistory
 import com.ertyu.engine.RecycleBinManager
 import com.ertyu.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,6 +120,7 @@ private fun MainViewModel.executePaste(
         _fileTransferState.value = FileTransferState(visible = true, title = if(isMove) "移动中" else "复制中", totalBytes = targets.sumOf { it.size })
         var totalCopied = 0L
         var skipCount = 0
+        val undoItems = ArrayList<FileOpItem>()
 
         for (item in targets) {
             var aborted = false
@@ -151,7 +156,22 @@ private fun MainViewModel.executePaste(
             if (aborted) continue
             val ok = if (isMove) engine.move(item.uri, targetUri) { p -> _fileTransferState.update { it.copy(copiedBytes = totalCopied + p.copied, speedText = formatSpeed(p.speed)) } }
                      else engine.copy(item.uri, targetUri) { p -> _fileTransferState.update { it.copy(copiedBytes = totalCopied + p.copied, speedText = formatSpeed(p.speed)) } }
-            if (ok) { totalCopied += item.size; targetNames.add(item.name) }
+            if (ok) {
+                totalCopied += item.size
+                targetNames.add(item.name)
+                childFileUri(targetUri, item.name)?.let { to ->
+                    undoItems.add(FileOpItem(item.uriString, to.toString(), item.isDirectory, item.size))
+                }
+            }
+        }
+        if (undoItems.isNotEmpty()) {
+            OperationHistory.add(
+                FileOpRecord(
+                    type = if (isMove) FileOpType.MOVE else FileOpType.COPY,
+                    title = (if (isMove) "移动 " else "复制 ") + "${undoItems.size} 项",
+                    items = undoItems
+                )
+            )
         }
         _fileTransferState.update { it.copy(isDone = true) }
         refresh(targetIsLeft)
@@ -167,7 +187,18 @@ fun MainViewModel.copyToOtherPanel(fromLeft: Boolean, item: FileItem) {
     viewModelScope.launch {
         _fileTransferState.value = FileTransferState(visible = true, title = "复制中", currentFile = item.name)
         val ok = engine.copy(item.uri, targetUri) { p -> _fileTransferState.update { it.copy(copiedBytes = p.copied, totalBytes = p.total, speedText = formatSpeed(p.speed)) } }
-        if (ok) { _fileTransferState.update { it.copy(isDone = true) }; openDirectory(!fromLeft, targetUri) }
+        if (ok) {
+            _fileTransferState.update { it.copy(isDone = true) }
+            childFileUri(targetUri, item.name)?.let { to ->
+                OperationHistory.add(
+                    FileOpRecord(
+                        type = FileOpType.COPY, title = "复制 ${item.name}",
+                        items = listOf(FileOpItem(item.uriString, to.toString(), item.isDirectory, item.size))
+                    )
+                )
+            }
+            openDirectory(!fromLeft, targetUri)
+        }
         else { _fileTransferState.update { it.copy(error = "复制失败") } }
     }
 }
@@ -177,7 +208,18 @@ fun MainViewModel.moveToOtherPanel(fromLeft: Boolean, item: FileItem) {
     viewModelScope.launch {
         _fileTransferState.value = FileTransferState(visible = true, title = "移动中", currentFile = item.name)
         val ok = engine.move(item.uri, targetUri) { p -> _fileTransferState.update { it.copy(copiedBytes = p.copied, totalBytes = p.total, speedText = formatSpeed(p.speed)) } }
-        if (ok) { _fileTransferState.update { it.copy(isDone = true) }; refresh(fromLeft); openDirectory(!fromLeft, targetUri) }
+        if (ok) {
+            _fileTransferState.update { it.copy(isDone = true) }
+            childFileUri(targetUri, item.name)?.let { to ->
+                OperationHistory.add(
+                    FileOpRecord(
+                        type = FileOpType.MOVE, title = "移动 ${item.name}",
+                        items = listOf(FileOpItem(item.uriString, to.toString(), item.isDirectory, item.size))
+                    )
+                )
+            }
+            refresh(fromLeft); openDirectory(!fromLeft, targetUri)
+        }
         else { _fileTransferState.update { it.copy(error = "移动失败") } }
     }
 }
@@ -207,6 +249,7 @@ private fun MainViewModel.executeBatchCopy(fromLeft: Boolean, targets: List<File
         TransferGate.reset()
         val taskId = TaskCenter.start("复制 ${targets.size} 项", "复制", coroutineContext[Job], pausable = true)
         var totalCopied = 0L
+        val undoItems = ArrayList<FileOpItem>()
         for (item in targets) {
             val conflictItem = flowOf(!fromLeft).value.items.find { it.name == item.name }
             if (conflictItem != null) {
@@ -234,7 +277,18 @@ private fun MainViewModel.executeBatchCopy(fromLeft: Boolean, targets: List<File
                 }
             }
             val ok = engine.copy(item.uri, targetUri) { p -> _fileTransferState.update { it.copy(copiedBytes = totalCopied + p.copied, speedText = formatSpeed(p.speed)) } }
-            if (ok) { totalCopied += item.size; targetNames.add(item.name) }
+            if (ok) {
+                totalCopied += item.size
+                targetNames.add(item.name)
+                childFileUri(targetUri, item.name)?.let { to ->
+                    undoItems.add(FileOpItem(item.uriString, to.toString(), item.isDirectory, item.size))
+                }
+            }
+        }
+        if (undoItems.isNotEmpty()) {
+            OperationHistory.add(
+                FileOpRecord(type = FileOpType.COPY, title = "复制 ${undoItems.size} 项", items = undoItems)
+            )
         }
         _fileTransferState.update { it.copy(isDone = true) }
         if (TransferGate.cancelRequested) {
@@ -270,6 +324,7 @@ private fun MainViewModel.executeBatchMove(fromLeft: Boolean, targets: List<File
         TransferGate.reset()
         val taskId = TaskCenter.start("移动 ${targets.size} 项", "移动", coroutineContext[Job], pausable = true)
         var totalCopied = 0L
+        val undoItems = ArrayList<FileOpItem>()
         for (item in targets) {
             val conflictItem = flowOf(!fromLeft).value.items.find { it.name == item.name }
             if (conflictItem != null) {
@@ -284,7 +339,18 @@ private fun MainViewModel.executeBatchMove(fromLeft: Boolean, targets: List<File
                 }
             }
             val ok = engine.move(item.uri, targetUri) { p -> _fileTransferState.update { it.copy(copiedBytes = totalCopied + p.copied, speedText = formatSpeed(p.speed)) } }
-            if (ok) { totalCopied += item.size; targetNames.add(item.name) }
+            if (ok) {
+                totalCopied += item.size
+                targetNames.add(item.name)
+                childFileUri(targetUri, item.name)?.let { to ->
+                    undoItems.add(FileOpItem(item.uriString, to.toString(), item.isDirectory, item.size))
+                }
+            }
+        }
+        if (undoItems.isNotEmpty()) {
+            OperationHistory.add(
+                FileOpRecord(type = FileOpType.MOVE, title = "移动 ${undoItems.size} 项", items = undoItems)
+            )
         }
         _fileTransferState.update { it.copy(isDone = true) }
         if (TransferGate.cancelRequested) {
@@ -396,7 +462,21 @@ fun MainViewModel.createDirectory(isLeft: Boolean, name: String) {
     viewModelScope.launch { engine.createDirectory(current, name); refresh(isLeft) }
 }
 fun MainViewModel.rename(isLeft: Boolean, item: FileItem, newName: String) {
-    viewModelScope.launch { engine.rename(item.uri, newName); refresh(isLeft) }
+    viewModelScope.launch {
+        val renamed = engine.rename(item.uri, newName)
+        if (renamed != null) {
+            OperationHistory.add(
+                FileOpRecord(
+                    type = FileOpType.RENAME,
+                    title = "重命名 ${item.name} → $newName",
+                    items = listOf(
+                        FileOpItem(item.uriString, renamed.toString(), item.isDirectory, item.size)
+                    )
+                )
+            )
+        }
+        refresh(isLeft)
+    }
 }
 fun MainViewModel.createFile(name: String) {
     _newFilePrompt.value = false

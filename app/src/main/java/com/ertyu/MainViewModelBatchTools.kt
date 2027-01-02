@@ -80,6 +80,7 @@ fun MainViewModel.executeBatchRename() {
         var success = 0
         var failed = 0
         val records = ArrayList<com.ertyu.engine.RenameRecord>()
+        val undoItems = ArrayList<com.ertyu.engine.FileOpItem>()
         withContext(Dispatchers.IO) {
             state.targets.forEachIndexed { idx, item ->
                 val newName = state.previews.getOrNull(idx)?.newName
@@ -88,7 +89,12 @@ fun MainViewModel.executeBatchRename() {
                 if (com.ertyu.engine.RemoteFileEngine.isRemote(item.uri)) {
                     // 网络位置直接用引擎重命名，不走本地 File
                     val renamed = engine.rename(item.uri, newName)
-                    if (renamed != null) success++ else failed++
+                    if (renamed != null) {
+                        success++
+                        undoItems.add(
+                            com.ertyu.engine.FileOpItem(item.uriString, renamed.toString(), item.isDirectory, item.size)
+                        )
+                    } else failed++
                     return@forEachIndexed
                 }
                 val src = File(path)
@@ -99,6 +105,13 @@ fun MainViewModel.executeBatchRename() {
                 }
                 if (src.renameTo(dst)) {
                     success++
+                    undoItems.add(
+                        com.ertyu.engine.FileOpItem(
+                            android.net.Uri.fromFile(src).toString(),
+                            android.net.Uri.fromFile(dst).toString(),
+                            item.isDirectory, item.size
+                        )
+                    )
                     records.add(
                         com.ertyu.engine.RenameRecord(
                             src.absolutePath, dst.absolutePath, System.currentTimeMillis()
@@ -108,6 +121,15 @@ fun MainViewModel.executeBatchRename() {
             }
         }
         if (records.isNotEmpty()) com.ertyu.engine.RenameHistoryStore.add(records)
+        if (undoItems.isNotEmpty()) {
+            com.ertyu.engine.OperationHistory.add(
+                com.ertyu.engine.FileOpRecord(
+                    type = com.ertyu.engine.FileOpType.RENAME,
+                    title = "批量重命名 ${undoItems.size} 项",
+                    items = undoItems
+                )
+            )
+        }
         BatchToolsState.batchRenameState.value = BatchRenameState()
         _toast.value = "重命名完成：成功 $success，失败 $failed"
         clearSelection(isLeft)

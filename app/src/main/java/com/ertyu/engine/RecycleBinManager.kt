@@ -104,11 +104,14 @@ object RecycleBinManager {
         src.deleteRecursively()
         val items = getItems(context).filter { it.id != item.id }
         saveItems(context, items)
+        // 回收站条目没了，对应的删除操作就不能再撤销
+        OperationHistory.invalidateTrash(item.id)
     }
 
     fun clearAll(context: Context) {
         trashDir.deleteRecursively()
         saveItems(context, emptyList())
+        OperationHistory.invalidateTrash(null)
     }
 
     /**

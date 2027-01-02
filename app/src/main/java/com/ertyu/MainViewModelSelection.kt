@@ -1,7 +1,12 @@
 package com.ertyu
 
 import androidx.lifecycle.viewModelScope
+import android.net.Uri
 import com.ertyu.engine.AppLogger
+import com.ertyu.engine.FileOpItem
+import com.ertyu.engine.FileOpRecord
+import com.ertyu.engine.FileOpType
+import com.ertyu.engine.OperationHistory
 import com.ertyu.engine.RecycleBinManager
 import com.ertyu.model.FileItem
 import kotlinx.coroutines.flow.update
@@ -74,14 +79,43 @@ fun MainViewModel.batchDelete(isLeft: Boolean, useTrash: Boolean? = null) {
     viewModelScope.launch {
         AppLogger.i("FileOps", "批量删除: ${targets.size} 项, 回收站: $trashEnabled")
         var toTrashCount = 0
+        val undoItems = ArrayList<FileOpItem>()
         targets.forEach { item ->
             val path = item.uri.path
             val remote = com.ertyu.engine.RemoteFileEngine.isRemote(item.uri)
             if (!remote && trashEnabled && path != null) {
-                if (RecycleBinManager.moveToTrash(getApplication(), File(path), item.isDirectory, item.size)) toTrashCount++ else engine.delete(item.uri)
-            } else { engine.delete(item.uri) }
+                if (RecycleBinManager.moveToTrash(getApplication(), File(path), item.isDirectory, item.size)) {
+                    toTrashCount++
+                    val trashId = RecycleBinManager.getItems(getApplication())
+                        .firstOrNull { it.originalPath == File(path).absolutePath }?.id.orEmpty()
+                    undoItems.add(
+                        FileOpItem(
+                            fromUri = Uri.fromFile(File(path)).toString(),
+                            isDirectory = item.isDirectory, size = item.size, trashId = trashId
+                        )
+                    )
+                } else if (engine.delete(item.uri)) {
+                    undoItems.add(
+                        FileOpItem(fromUri = item.uriString, isDirectory = item.isDirectory, size = item.size)
+                    )
+                }
+            } else if (engine.delete(item.uri)) {
+                undoItems.add(
+                    FileOpItem(fromUri = item.uriString, isDirectory = item.isDirectory, size = item.size)
+                )
+            }
         }
         clearSelection(isLeft); refresh(isLeft)
         if (toTrashCount > 0) _toast.value = "已处理 $toTrashCount 项到回收站"
+        if (undoItems.isNotEmpty()) {
+            OperationHistory.add(
+                FileOpRecord(
+                    type = FileOpType.DELETE,
+                    title = "删除 ${undoItems.size} 项",
+                    items = undoItems,
+                    undoable = undoItems.all { it.trashId.isNotBlank() }
+                )
+            )
+        }
     }
 }

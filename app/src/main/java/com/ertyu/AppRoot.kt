@@ -209,6 +209,10 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeRemoteManager() }
             RemoteManagerScreen(vm)
         }
+        com.ertyu.model.OperationHistoryHolder.visible.collectAsState().value -> {
+            BackHandler { vm.closeOperationHistory() }
+            OperationHistoryScreen(vm)
+        }
         ConnectionManagerHolder.visible.collectAsState().value -> {
             BackHandler { vm.closeConnectionManager() }
             ConnectionManagerScreen(vm)

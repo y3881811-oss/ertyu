@@ -35,7 +35,8 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
 
         fun uriOf(endpointId: String, path: String): Uri {
             val p = if (path.startsWith("/")) path else "/$path"
-            return Uri.parse("$SCHEME://$endpointId$p")
+            // 用 Builder 而不是字符串拼接，自动编码空格等字符
+            return Uri.Builder().scheme(SCHEME).authority(endpointId).path(p).build()
         }
     }
 
