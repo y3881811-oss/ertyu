@@ -93,3 +93,15 @@ fun MainViewModel.applyStylePreset(index: Int) {
     SettingsStore.save(getApplication(), _settingsState.value)
     AppLogger.i("Settings", "界面风格预设 -> $index")
 }
+
+fun MainViewModel.setEffectStyle(style: Int) {
+    _settingsState.update { it.copy(effectStyle = style.coerceIn(0, 3)) }
+    SettingsStore.save(getApplication(), _settingsState.value)
+    AppLogger.i("Settings", "背景动效 -> ${style.coerceIn(0, 3)}")
+}
+
+fun MainViewModel.setPanelAlpha(percent: Int) {
+    _settingsState.update { it.copy(panelAlpha = percent.coerceIn(40, 100)) }
+    SettingsStore.save(getApplication(), _settingsState.value)
+    AppLogger.i("Settings", "面板不透明度 -> ${percent.coerceIn(40, 100)}")
+}

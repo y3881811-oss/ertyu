@@ -2,6 +2,7 @@
 package com.ertyu
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -11,10 +12,12 @@ import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.ertyu.ui.LocalAppButtonShape
 import com.ertyu.ui.LocalAppButtonStyle
+import com.ertyu.ui.LocalAppButtonGradient
 
 /**
  * 主题化按钮包装（同名 Button/TextButton/... 在 com.ertyu 包内优先于 material3 的星号导入）。
@@ -58,6 +61,25 @@ fun Button(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit
 ) {
+    val grad = LocalAppButtonGradient.current
+    if (grad != null && enabled && LocalAppButtonStyle.current == 0) {
+        androidx.compose.material3.Button(
+            onClick = onClick,
+            modifier = modifier.background(grad.brush, shape),
+            enabled = true,
+            shape = shape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = grad.contentColor
+            ),
+            elevation = null,
+            border = null,
+            contentPadding = contentPadding,
+            interactionSource = interactionSource,
+            content = content
+        )
+        return
+    }
     androidx.compose.material3.Button(
         onClick = onClick,
         modifier = modifier,

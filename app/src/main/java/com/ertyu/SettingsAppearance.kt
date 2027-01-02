@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -29,13 +30,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ertyu.ui.AccentPalette
@@ -377,9 +381,38 @@ fun SettingsAppearance(vm: MainViewModel) {
     }
 
     Spacer(Modifier.height(12.dp))
-    Text("主题包", style = MaterialTheme.typography.titleSmall)
+    Text("界面动效", style = MaterialTheme.typography.titleSmall)
+    listOf(0 to "关闭", 1 to "花瓣飘落", 2 to "星光闪烁", 3 to "花瓣 + 星光").forEach { (v, label) ->
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { vm.setEffectStyle(v) }.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = settings.effectStyle == v, onClick = { vm.setEffectStyle(v) })
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
+    Spacer(Modifier.height(8.dp))
+    Text("面板不透明度 ${settings.panelAlpha}%", style = MaterialTheme.typography.titleSmall)
+    Text(
+        "有背景图时让卡片 / 对话框 / 抽屉半透明，透出背景",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Slider(
+        value = settings.panelAlpha.toFloat(),
+        onValueChange = { vm.setPanelAlpha(it.toInt()) },
+        valueRange = 40f..100f,
+        steps = 11,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(Modifier.height(12.dp))
+    Text("主题包（角色主题）", style = MaterialTheme.typography.titleSmall)
+    val packData by com.ertyu.engine.ThemePackStore.data.collectAsState()
     val exportPack = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri != null) {
             val ok = vm.exportThemePack(context, uri)
@@ -394,14 +427,59 @@ fun SettingsAppearance(vm: MainViewModel) {
             vm.showToast(if (ok) "主题包已导入" else "导入失败：不是有效的主题包")
         }
     }
+    val active = packData
+    if (active != null) {
+        val previewBmp by produceState<android.graphics.Bitmap?>(null, active.preview) {
+            value = if (active.preview == null) {
+                null
+            } else {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.ertyu.engine.ThemePackStore.loadPreviewBitmap(active.preview)
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val bmp = previewBmp
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp))
+                )
+                Spacer(Modifier.width(10.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text("当前主题：${active.name}", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    listOfNotNull(
+                        if (active.light != null || active.dark != null) "双套调色板" else null,
+                        if (active.font != null) "自定义字体" else null,
+                        if (active.background != null) "背景图" else null,
+                        if (active.preview != null) "预览图" else null
+                    ).joinToString(" · ").ifBlank { "仅设置" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(onClick = {
+                removeThemePack(context)
+                vm.showToast("已移除主题包")
+            }) { Text("移除") }
+        }
+    }
     Row(
         Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text("导出 / 导入主题包", style = MaterialTheme.typography.bodyLarge)
+            Text(if (active == null) "导出 / 导入主题包" else "导出 / 导入其他主题包",
+                style = MaterialTheme.typography.bodyLarge)
             Text(
-                "把当前外观（深浅、强调色、Material You、密度、背景图）存成 .json 分享，或导入别人的主题",
+                "zip 主题包（.eyu-theme）：浅/深调色板、渐变、圆角/按钮/字体/动效、背景图与素材；也兼容旧版 .json",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -409,11 +487,11 @@ fun SettingsAppearance(vm: MainViewModel) {
         TextButton(onClick = {
             val name = "eyu-theme-" +
                 java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.getDefault())
-                    .format(java.util.Date()) + ".json"
+                    .format(java.util.Date()) + ".eyu-theme"
             exportPack.launch(name)
         }) { Text("导出") }
         TextButton(onClick = {
-            importPack.launch(arrayOf("application/json", "text/plain", "*/*"))
+            importPack.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
         }) { Text("导入") }
     }
 }

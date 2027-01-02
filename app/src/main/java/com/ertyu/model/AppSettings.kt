@@ -29,7 +29,9 @@ data class AppSettings(
     val fontFamilyStyle: Int = 0, // 0 系统 / 1 等宽 / 2 衬线
     val fontScale: Int = 100, // 全局字号缩放 85..130（百分比）
     val textColor: Long = 0L, // 自定义正文文字颜色 ARGB（0=默认）
-    val topBarCenter: Boolean = false // 标题栏标题居中
+    val topBarCenter: Boolean = false, // 标题栏标题居中
+    val effectStyle: Int = 0, // 背景动效：0 关闭 / 1 花瓣 / 2 星光 / 3 花瓣+星光
+    val panelAlpha: Int = 100 // 面板/卡片不透明度 40..100
 ) {
     val isSinglePanel: Boolean get() = panelMode == PanelMode.SINGLE
     val isDualPanel: Boolean get() = panelMode == PanelMode.DUAL

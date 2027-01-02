@@ -32,6 +32,8 @@ object SettingsStore {
     private const val KEY_FONT_SCALE = "font_scale"
     private const val KEY_TEXT_COLOR = "text_color"
     private const val KEY_TOPBAR_CENTER = "topbar_center"
+    private const val KEY_EFFECT_STYLE = "effect_style"
+    private const val KEY_PANEL_ALPHA = "panel_alpha"
 
     fun load(context: Context): AppSettings {
         val sp = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -72,7 +74,9 @@ object SettingsStore {
             fontFamilyStyle = sp.getInt(KEY_FONT_FAMILY, 0),
             fontScale = sp.getInt(KEY_FONT_SCALE, 100),
             textColor = sp.getLong(KEY_TEXT_COLOR, 0L),
-            topBarCenter = sp.getBoolean(KEY_TOPBAR_CENTER, false)
+            topBarCenter = sp.getBoolean(KEY_TOPBAR_CENTER, false),
+            effectStyle = sp.getInt(KEY_EFFECT_STYLE, 0),
+            panelAlpha = sp.getInt(KEY_PANEL_ALPHA, 100)
         )
     }
 
@@ -105,6 +109,8 @@ object SettingsStore {
             .putInt(KEY_FONT_SCALE, s.fontScale)
             .putLong(KEY_TEXT_COLOR, s.textColor)
             .putBoolean(KEY_TOPBAR_CENTER, s.topBarCenter)
+            .putInt(KEY_EFFECT_STYLE, s.effectStyle)
+            .putInt(KEY_PANEL_ALPHA, s.panelAlpha)
             .apply()
     }
 }

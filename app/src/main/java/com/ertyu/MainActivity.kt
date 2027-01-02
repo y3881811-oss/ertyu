@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.Box
@@ -129,6 +130,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.ertyu.engine.ThemePackStore.init(this)
 
         val filter = IntentFilter(ApkInstaller.ACTION_INSTALL_RESULT)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -155,7 +157,14 @@ class MainActivity : ComponentActivity() {
                 else -> systemDark
             }
             val accent = com.ertyu.ui.AccentPalette.colorOf(settings.accentColor)
+            val pack by com.ertyu.engine.ThemePackStore.data.collectAsState()
+            val packPalette = pack?.palette(dark)
             val baseScheme = when {
+                packPalette != null -> com.ertyu.ui.ThemePackColors.apply(
+                    if (dark) darkColorScheme() else lightColorScheme(),
+                    packPalette,
+                    dark
+                )
                 settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
                     if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
                 settings.customPrimary != 0L -> com.ertyu.ui.ThemeColors.withCustomPrimary(
@@ -166,11 +175,12 @@ class MainActivity : ComponentActivity() {
                 dark -> darkColorScheme(primary = accent)
                 else -> lightColorScheme(primary = accent)
             }
-            val themedScheme = if (settings.textColor != 0L) {
+            val textScheme = if (settings.textColor != 0L) {
                 com.ertyu.ui.ThemeColors.withTextColor(baseScheme, settings.textColor)
             } else {
                 baseScheme
             }
+            val themedScheme = com.ertyu.ui.ThemePackColors.withPanelAlpha(textScheme, settings.panelAlpha)
             val buttonShape = when (settings.buttonShape) {
                 1 -> RoundedCornerShape(12.dp)
                 2 -> RoundedCornerShape(8.dp)
@@ -178,7 +188,8 @@ class MainActivity : ComponentActivity() {
                 else -> CircleShape
             }
             // 自定义背景图片：图片铺在根布局底层，主题的 background 变透明让各屏透出来
-            val bgPath by com.ertyu.engine.BackgroundPrefs.path.collectAsState()
+            val userBgPath by com.ertyu.engine.BackgroundPrefs.path.collectAsState()
+            val bgPath = pack?.backgroundFile ?: userBgPath
             val bgScrim by com.ertyu.engine.BackgroundPrefs.scrim.collectAsState()
             val bgBitmap by produceState<Bitmap?>(initialValue = null, bgPath) {
                 value = if (bgPath.isBlank()) null else withContext(Dispatchers.IO) {
@@ -188,7 +199,22 @@ class MainActivity : ComponentActivity() {
             val hasBg = bgBitmap != null
             val colorScheme = if (hasBg) themedScheme.copy(background = Color.Transparent) else themedScheme
             val shapes = com.ertyu.ui.AppThemeExtras.shapes(settings.cornerStyle)
-            val typography = com.ertyu.ui.AppThemeExtras.typography(settings.fontFamilyStyle, settings.fontScale)
+            val typography = com.ertyu.ui.AppThemeExtras.typography(
+                settings.fontFamilyStyle, settings.fontScale, pack?.fontFile
+            )
+            val buttonGradient = packPalette?.takeIf { it.hasGradient }?.let { p ->
+                val c1 = Color(p.gradientStart)
+                val c2 = Color(p.gradientEnd)
+                val content = if ((c1.luminance() + c2.luminance()) / 2f > 0.55f) {
+                    Color(0xFF1B1B1B)
+                } else {
+                    Color(0xFFFFFFFF)
+                }
+                com.ertyu.ui.AppButtonGradient(
+                    androidx.compose.ui.graphics.Brush.linearGradient(listOf(c1, c2)),
+                    content
+                )
+            }
             // 硬件键盘快捷键（平板/外接键盘）：F5 刷新、Ctrl+H 隐藏文件、Ctrl+G 网格
             val keyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { try { keyFocus.requestFocus() } catch (_: Throwable) {} }
@@ -237,7 +263,8 @@ class MainActivity : ComponentActivity() {
                     com.ertyu.ui.LocalListDensity provides settings.listDensity,
                     com.ertyu.ui.LocalAppButtonShape provides buttonShape,
                     com.ertyu.ui.LocalAppButtonStyle provides settings.buttonStyle,
-                    com.ertyu.ui.LocalTopBarCenterTitle provides settings.topBarCenter
+                    com.ertyu.ui.LocalTopBarCenterTitle provides settings.topBarCenter,
+                    com.ertyu.ui.LocalAppButtonGradient provides buttonGradient
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
@@ -259,6 +286,7 @@ class MainActivity : ComponentActivity() {
                                         .background(baseScheme.background.copy(alpha = bgScrim / 100f))
                                 )
                             }
+                            com.ertyu.ui.ThemeEffects(settings.effectStyle)
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()

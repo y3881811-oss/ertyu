@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
@@ -33,11 +34,18 @@ object AppThemeExtras {
     )
 
     /** fontStyle: 0 系统 / 1 等宽 / 2 衬线；scalePercent: 85..130 */
-    fun typography(fontStyle: Int, scalePercent: Int): Typography {
+    fun typography(fontStyle: Int, scalePercent: Int, fontPath: String? = null): Typography {
         val base = Typography()
         val s = scalePercent.coerceIn(85, 130) / 100f
-        if (fontStyle == 0 && s == 1f) return base
-        val ff: FontFamily = when (fontStyle) {
+        val fileFont = fontPath?.takeIf { java.io.File(it).isFile }?.let { p ->
+            try {
+                FontFamily(Font(java.io.File(p)))
+            } catch (_: Throwable) {
+                null
+            }
+        }
+        if (fontStyle == 0 && s == 1f && fileFont == null) return base
+        val ff: FontFamily = fileFont ?: when (fontStyle) {
             1 -> FontFamily.Monospace
             2 -> FontFamily.Serif
             else -> FontFamily.Default
