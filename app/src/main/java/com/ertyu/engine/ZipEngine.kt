@@ -3,12 +3,15 @@ package com.ertyu.engine
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.lingala.zip4j.io.outputstream.ZipOutputStream
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
+import net.lingala.zip4j.model.enums.CompressionMethod
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.CompressionLevel
 import net.lingala.zip4j.model.enums.EncryptionMethod
+import java.io.BufferedOutputStream
 import java.io.File
 import java.nio.charset.Charset
 
@@ -84,62 +87,82 @@ object ZipEngine {
         try {
             if (targetZip.exists()) targetZip.delete()
 
-            val zip = ZipFile(targetZip)
-            // zip4j 2.x 的密码设置在 ZipFile 上，而不是 ZipParameters
-            if (!password.isNullOrEmpty()) zip.setPassword(password.toCharArray())
-
-            fun makeParams(): ZipParameters = ZipParameters().apply {
-                setCompressionLevel(
-                    when {
-                        compressionLevel >= 8 -> CompressionLevel.MAXIMUM
-                        compressionLevel <= 3 -> CompressionLevel.FASTEST
-                        else -> CompressionLevel.NORMAL
-                    }
-                )
-                if (!password.isNullOrEmpty()) {
-                    setEncryptFiles(true)
-                    setEncryptionMethod(EncryptionMethod.AES)
-                    setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_256)
-                }
+            // 逐条目收集（含目录本身），条目名用 / 分隔，保持与 zip4j addFolder 一致的结构
+            val entries = mutableListOf<Pair<File, String>>()
+            sources.forEach { src ->
+                if (src.exists()) collectEntries(src, src.name, entries)
             }
-
-            // 统计总条目数用于进度（含目录本身与所有子文件/子目录）
-            val total = sources.sumOf { if (it.isDirectory) countEntries(it) else 1 }
+            if (entries.isEmpty()) throw IllegalArgumentException("没有可压缩的内容")
+            val total = entries.size
             onProgress(0, total)
 
-            var current = 0
-            sources.forEach { src ->
-                if (!src.exists()) return@forEach
-                if (src.isDirectory) {
-                    // 用 zip4j 的 addFolder 递归添加整个目录，保留内部结构与空目录，
-                    // 避免手动拼 fileNameInZip 路径导致“只有文件夹没有内容”。
-                    zip.addFolder(src, makeParams())
-                    current += countEntries(src)
-                } else {
-                    val params = makeParams()
-                    params.fileNameInZip = src.name
-                    zip.addFile(src, params)
-                    current += 1
+            val level = when {
+                compressionLevel >= 8 -> CompressionLevel.MAXIMUM
+                compressionLevel <= 3 -> CompressionLevel.FASTEST
+                else -> CompressionLevel.NORMAL
+            }
+
+            // 一次建包、逐条目写入：每写完一个条目就回调进度，避免 addFolder 整个目录只报一次
+            ZipOutputStream(
+                BufferedOutputStream(targetZip.outputStream()),
+                password?.takeIf { it.isNotEmpty() }?.toCharArray(),
+                Charset.forName("UTF-8")
+            ).use { out ->
+                var current = 0
+                for ((file, entryName) in entries) {
+                    val params = ZipParameters().apply {
+                        fileNameInZip = if (file.isDirectory) "$entryName/" else entryName
+                        entrySize = if (file.isDirectory) 0L else file.length()
+                        lastModifiedFileTime = file.lastModified()
+                        if (file.isDirectory) {
+                            // 目录条目没有数据，本地头里的 0 尺寸/CRC 已经准确，不需要数据描述符
+                            setWriteExtendedLocalFileHeader(false)
+                            compressionMethod = CompressionMethod.STORE
+                        } else {
+                            // 输出流不可回写本地头，用数据描述符在条目末尾写 CRC/尺寸
+                            setWriteExtendedLocalFileHeader(true)
+                            if (file.length() == 0L) {
+                                compressionMethod = CompressionMethod.STORE
+                            } else {
+                                compressionLevel = level
+                            }
+                        }
+                        if (!password.isNullOrEmpty() && !file.isDirectory) {
+                            setEncryptFiles(true)
+                            encryptionMethod = EncryptionMethod.AES
+                            aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+                        }
+                    }
+                    out.putNextEntry(params)
+                    if (!file.isDirectory) {
+                        file.inputStream().use { input ->
+                            val buf = ByteArray(64 * 1024)
+                            var len: Int
+                            while (input.read(buf).also { len = it } != -1) {
+                                out.write(buf, 0, len)
+                            }
+                        }
+                    }
+                    out.closeEntry()
+                    current++
+                    onProgress(current, total)
                 }
-                onProgress(current.coerceAtMost(total), total)
             }
             Result.success(Unit)
         } catch (t: Throwable) {
+            try { if (targetZip.exists()) targetZip.delete() } catch (_: Exception) {}
             Log.e(TAG, "压缩过程发生严重错误", t)
             Result.failure(t)
         }
     }
 
-    /** 统计一个目录下（含自身）的文件+目录条目数，用于进度显示 */
-    private fun countEntries(dir: File): Int {
-        var n = 0
-        val stack = ArrayDeque<File>()
-        stack.add(dir)
-        while (stack.isNotEmpty()) {
-            val f = stack.removeLast()
-            n++
-            if (f.isDirectory) f.listFiles()?.let { stack.addAll(it) }
+    /** 递归收集待压缩条目（含目录本身） */
+    private fun collectEntries(file: File, entryName: String, out: MutableList<Pair<File, String>>) {
+        out.add(file to entryName)
+        if (file.isDirectory) {
+            file.listFiles()?.forEach { child ->
+                collectEntries(child, "$entryName/${child.name}", out)
+            }
         }
-        return n
     }
 }

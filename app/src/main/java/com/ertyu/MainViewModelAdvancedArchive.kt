@@ -54,9 +54,14 @@ fun MainViewModel.executeAdvancedExtract(folderName: String, toOtherPanel: Boole
             }
 
             val result = if (targets.size == 1) {
-                ArchiveEngine.extract(archiveFile, finalDestDir) { cur, total ->
-                    _fileTransferState.update { it.copy(doneItems = cur, totalItems = total) }
-                }
+                ArchiveEngine.extract(
+                    archiveFile = archiveFile,
+                    targetDir = finalDestDir,
+                    onPercent = { p -> _fileTransferState.update { it.copy(percent = p) } },
+                    onProgress = { cur, total ->
+                        _fileTransferState.update { it.copy(doneItems = cur, totalItems = total) }
+                    }
+                )
             } else {
                 ArchiveEngine.extract(archiveFile, finalDestDir)
             }
@@ -162,6 +167,7 @@ fun MainViewModel.executeAdvancedCompress(
                     format = format,
                     password = password,
                     compressionLevel = level,
+                    onPercent = { p -> _fileTransferState.update { it.copy(percent = p) } },
                     onProgress = { cur, total ->
                         _fileTransferState.update { it.copy(doneItems = cur, totalItems = total) }
                     }

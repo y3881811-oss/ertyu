@@ -38,7 +38,8 @@ fun DialogTransferProgress(vm: MainViewModel) {
                     )
                     Spacer(Modifier.height(12.dp))
                     
-                    val totalKnown = if (state.countMode) state.totalItems > 0 else state.totalBytes > 0
+                    val totalKnown = state.percent >= 0 ||
+                        (if (state.countMode) state.totalItems > 0 else state.totalBytes > 0)
                     if (totalKnown) {
                         LinearProgressIndicator(
                             progress = { state.progress },
@@ -49,10 +50,10 @@ fun DialogTransferProgress(vm: MainViewModel) {
                         // 大小/条目数与速度
                         val speedSuffix = if (state.speedText.isNotBlank()) "  (${state.speedText})" else ""
                         Text(
-                            text = if (state.countMode) {
-                                "已处理 ${state.doneItems} / ${state.totalItems} 项$speedSuffix"
-                            } else {
-                                "${formatBytes(state.copiedBytes)} / ${formatBytes(state.totalBytes)}$speedSuffix"
+                            text = when {
+                                state.percent >= 0 -> "已处理 ${state.percent}%$speedSuffix"
+                                state.countMode -> "已处理 ${state.doneItems} / ${state.totalItems} 项$speedSuffix"
+                                else -> "${formatBytes(state.copiedBytes)} / ${formatBytes(state.totalBytes)}$speedSuffix"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,

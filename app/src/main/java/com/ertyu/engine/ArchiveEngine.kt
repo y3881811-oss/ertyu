@@ -2,7 +2,7 @@ package com.ertyu.engine
 
 import android.util.Log
 import com.ertyu.model.ArchiveFormat
-import com.github.junrar.Junrar
+import com.github.junrar.Archive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry
@@ -34,6 +34,7 @@ object ArchiveEngine {
         archiveFile: File,
         targetDir: File,
         password: String? = null,
+        onPercent: (Int) -> Unit = {},
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
@@ -50,17 +51,29 @@ object ArchiveEngine {
                 ArchiveFormat.TAR_BZ2 -> openTar(archiveFile, "bz2").use { extractTar(it, targetDir, canonicalTarget, onProgress) }
                 ArchiveFormat.TAR_XZ -> openTar(archiveFile, "xz").use { extractTar(it, targetDir, canonicalTarget, onProgress) }
                 ArchiveFormat.TAR_ZST -> openTar(archiveFile, "zst").use { extractTar(it, targetDir, canonicalTarget, onProgress) }
-                ArchiveFormat.GZ -> GzipCompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".gz"))) }
-                ArchiveFormat.BZ2 -> BZip2CompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".bz2"))) }
-                ArchiveFormat.XZ -> XZCompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".xz"))) }
-                ArchiveFormat.ZST -> ZstdCompressorInputStream(BufferedInputStream(archiveFile.inputStream())).use { writeSingleStream(it, File(targetDir, archiveFile.name.removeSuffix(".zst"))) }
+                ArchiveFormat.GZ -> extractSingleStream(
+                    archiveFile, File(targetDir, archiveFile.name.removeSuffix(".gz")),
+                    { GzipCompressorInputStream(it) }, onPercent, onProgress
+                )
+                ArchiveFormat.BZ2 -> extractSingleStream(
+                    archiveFile, File(targetDir, archiveFile.name.removeSuffix(".bz2")),
+                    { BZip2CompressorInputStream(it) }, onPercent, onProgress
+                )
+                ArchiveFormat.XZ -> extractSingleStream(
+                    archiveFile, File(targetDir, archiveFile.name.removeSuffix(".xz")),
+                    { XZCompressorInputStream(it) }, onPercent, onProgress
+                )
+                ArchiveFormat.ZST -> extractSingleStream(
+                    archiveFile, File(targetDir, archiveFile.name.removeSuffix(".zst")),
+                    { ZstdCompressorInputStream(it) }, onPercent, onProgress
+                )
                 ArchiveFormat.SEVEN_Z -> {
                     if (!password.isNullOrEmpty()) {
                         return@withContext Encrypted7zReader.extract(archiveFile, targetDir, password, onProgress)
                     }
                     extract7z(archiveFile, targetDir, canonicalTarget, onProgress)
                 }
-                ArchiveFormat.RAR -> extractRar(archiveFile, targetDir, canonicalTarget)
+                ArchiveFormat.RAR -> extractRar(archiveFile, targetDir, canonicalTarget, onProgress)
             }
             Result.success(Unit)
         } catch (t: Throwable) {
@@ -75,6 +88,7 @@ object ArchiveEngine {
         format: ArchiveFormat,
         password: String? = null,
         compressionLevel: Int = 5,
+        onPercent: (Int) -> Unit = {},
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
@@ -92,7 +106,7 @@ object ArchiveEngine {
                 ArchiveFormat.SEVEN_Z -> {
                     if (!password.isNullOrEmpty()) {
                         // 加密 7z 走内置 7zz 组件
-                        SevenZipCli.compress(sources, targetFile, password, compressionLevel).getOrThrow()
+                        SevenZipCli.compress(sources, targetFile, password, compressionLevel, onPercent).getOrThrow()
                     } else {
                         compress7z(entries, targetFile, onProgress)
                     }
@@ -175,8 +189,36 @@ object ArchiveEngine {
         }
     }
 
-    private fun writeSingleStream(input: InputStream, outFile: File) {
-        outFile.parentFile?.mkdirs(); BufferedOutputStream(outFile.outputStream()).use { input.copyTo(it, BUF_SIZE) }
+    /** 单文件流（GZ/BZ2/XZ/ZST）解压：按已读取的压缩字节比例汇报百分比 */
+    private fun extractSingleStream(
+        archiveFile: File,
+        outFile: File,
+        open: (InputStream) -> InputStream,
+        onPercent: (Int) -> Unit,
+        onProgress: (Int, Int) -> Unit
+    ) {
+        outFile.parentFile?.mkdirs()
+        val totalCompressed = archiveFile.length().coerceAtLeast(1L)
+        val raw = CountingInputStream(BufferedInputStream(archiveFile.inputStream()))
+        var lastPercent = -1
+        onProgress(0, 1)
+        open(raw).use { input ->
+            BufferedOutputStream(outFile.outputStream()).use { out ->
+                val buf = ByteArray(BUF_SIZE)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    val p = ((raw.count * 100) / totalCompressed).toInt().coerceIn(0, 100)
+                    if (p != lastPercent) {
+                        lastPercent = p
+                        onPercent(p)
+                    }
+                }
+            }
+        }
+        onPercent(100)
+        onProgress(1, 1)
     }
 
     private fun extract7z(archiveFile: File, targetDir: File, canonicalTarget: String, onProgress: (Int, Int) -> Unit) {
@@ -191,8 +233,53 @@ object ArchiveEngine {
         }
     }
 
-    private fun extractRar(archiveFile: File, targetDir: File, canonicalTarget: String) {
+    private class CountingInputStream(private val inner: InputStream) : InputStream() {
+        var count: Long = 0L
+            private set
+        override fun read(): Int {
+            val b = inner.read()
+            if (b >= 0) count++
+            return b
+        }
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val n = inner.read(b, off, len)
+            if (n > 0) count += n
+            return n
+        }
+        override fun close() = inner.close()
+    }
+
+    /** 逐条目解压 RAR，每处理完一个条目回调一次进度 */
+    private fun extractRar(
+        archiveFile: File,
+        targetDir: File,
+        canonicalTarget: String,
+        onProgress: (Int, Int) -> Unit
+    ) {
         if (!targetDir.canonicalPath.startsWith(canonicalTarget)) throw SecurityException("非法目标路径")
-        Junrar.extract(archiveFile, targetDir)
+        if (!targetDir.exists()) targetDir.mkdirs()
+        val archive = Archive(archiveFile)
+        try {
+            val headers = archive.fileHeaders
+            val total = headers.size
+            onProgress(0, total)
+            var current = 0
+            for (fh in headers) {
+                val outFile = File(targetDir, fh.fileName)
+                if (!outFile.canonicalPath.startsWith(canonicalTarget)) {
+                    throw SecurityException("非法路径: ${fh.fileName}")
+                }
+                if (fh.isDirectory) {
+                    outFile.mkdirs()
+                } else {
+                    outFile.parentFile?.mkdirs()
+                    outFile.outputStream().use { out -> archive.extractFile(fh, out) }
+                }
+                current++
+                onProgress(current, total)
+            }
+        } finally {
+            try { archive.close() } catch (_: Exception) {}
+        }
     }
 }

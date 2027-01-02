@@ -34,7 +34,8 @@ object SevenZipCli {
         sources: List<File>,
         target: File,
         password: String,
-        level: Int = 5
+        level: Int = 5,
+        onPercent: (Int) -> Unit = {}
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val bin = binFile()
         if (bin == null || !bin.isFile) {
@@ -56,6 +57,8 @@ object SevenZipCli {
             cmd.add("-mx=$level")
             cmd.add("-p$password")
             cmd.add("-y")
+            // 把进度百分比写到 stdout，便于实时解析
+            cmd.add("-bsp1")
             cmd.add(target.absolutePath)
             cmd.addAll(rel)
 
@@ -72,11 +75,30 @@ object SevenZipCli {
             } catch (e: Exception) {
                 return@withContext Result.failure(IllegalStateException("7zz 无法启动：${e.message}"))
             }
-            val output = proc.inputStream.bufferedReader().readText()
+            val output = StringBuilder()
+            var lastPercent = -1
+            val percentRegex = Regex("^\\s*(\\d{1,3})%")
+            proc.inputStream.bufferedReader().use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (output.length < 8000) {
+                        if (output.isNotEmpty()) output.append('\n')
+                        output.append(line)
+                    }
+                    val m = percentRegex.find(line)
+                    if (m != null) {
+                        val p = m.groupValues[1].toIntOrNull()
+                        if (p != null && p in 0..100 && p != lastPercent) {
+                            lastPercent = p
+                            onPercent(p)
+                        }
+                    }
+                }
+            }
             val code = proc.waitFor()
             if (code != 0 || !target.isFile) {
                 return@withContext Result.failure(
-                    IllegalStateException("7zz 失败（code=$code）：${output.take(200)}")
+                    IllegalStateException("7zz 失败（code=$code）：${output.toString().take(200)}")
                 )
             }
             Result.success(Unit)

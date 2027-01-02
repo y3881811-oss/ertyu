@@ -138,6 +138,7 @@ fun MainViewModel.extractAllFromViewer(
             archiveFile = archiveFile,
             targetDir = finalTargetDir,
             password = state.archivePassword,
+            onPercent = { p -> _fileTransferState.update { it.copy(percent = p) } },
             onProgress = { current, total ->
                 _fileTransferState.update { it.copy(doneItems = current, totalItems = total) }
             }
