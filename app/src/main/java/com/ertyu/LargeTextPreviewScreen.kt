@@ -2,10 +2,10 @@ package com.ertyu
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -13,28 +13,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ertyu.engine.ItemSizeEngine
 import com.ertyu.model.LargeTextHolder
 
+/**
+ * 超大文本只读查看（>24MB 或无法流式编辑的位置）。
+ * 按页读取（每次约 256KB），可上一页/下一页翻完整文件，内存只占当前页。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LargeTextPreviewScreen(vm: MainViewModel) {
     val state by LargeTextHolder.state.collectAsState()
     val lines = remember(state.text) { state.text.lines() }
-    val clipboard = LocalClipboardManager.current
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        state.fileName.ifBlank { "大文本预览" },
+                        state.fileName.ifBlank { "大文本只读查看" },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -43,13 +45,23 @@ fun LargeTextPreviewScreen(vm: MainViewModel) {
                     IconButton(onClick = { vm.closeLargeTextPreview() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
+                },
+                actions = {
+                    state.item?.let { target ->
+                        IconButton(onClick = { vm.showOpenWith(target) }) {
+                            Icon(Icons.Default.Share, contentDescription = "用其他应用打开")
+                        }
+                    }
                 }
             )
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             when {
-                state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                state.loading && state.text.isEmpty() -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
                     CircularProgressIndicator()
                 }
                 state.error != null -> Column(
@@ -68,13 +80,17 @@ fun LargeTextPreviewScreen(vm: MainViewModel) {
                     }
                 }
                 else -> {
+                    val total = if (state.pageCount > 0) " / 共 ${state.pageCount} 页" else "（总页数未知）"
                     Text(
-                        "文件 ${ItemSizeEngine.format(state.totalBytes)}，只读预览前 ${ItemSizeEngine.format(state.text.length.toLong())}" +
-                            "（大文件不完整加载，避免闪退）。完整内容可用「用其他应用打开」查看。",
+                        "文件 ${ItemSizeEngine.format(state.totalBytes)} · 第 ${state.pageIndex + 1} 页$total" +
+                            " · 只读（每次只加载约 256KB，防止闪退）",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
+                    if (state.loading) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
                     SelectionContainer(Modifier.weight(1f)) {
                         LazyColumn(Modifier.fillMaxSize()) {
                             items(lines.size, key = { it }) { index ->
@@ -89,7 +105,7 @@ fun LargeTextPreviewScreen(vm: MainViewModel) {
                             }
                             item {
                                 Text(
-                                    "—— 预览结束 ——",
+                                    "—— 第 ${state.pageIndex + 1} 页结束 ——",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(16.dp)
@@ -97,17 +113,25 @@ fun LargeTextPreviewScreen(vm: MainViewModel) {
                             }
                         }
                     }
+                    HorizontalDivider()
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.End
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(onClick = {
-                            clipboard.setText(AnnotatedString(state.text))
-                            vm.showToast("已复制预览文本")
-                        }) { Text("复制预览文本") }
-                        state.item?.let { target ->
-                            TextButton(onClick = { vm.showOpenWith(target) }) { Text("用其他应用打开") }
-                        }
+                        TextButton(
+                            onClick = { vm.largeTextPrevPage() },
+                            enabled = state.hasPrev && !state.loading
+                        ) { Text("上一页") }
+                        Text(
+                            "第 ${state.pageIndex + 1} 页",
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        TextButton(
+                            onClick = { vm.largeTextNextPage() },
+                            enabled = state.hasNext && !state.loading
+                        ) { Text("下一页") }
                     }
                 }
             }
