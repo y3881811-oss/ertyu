@@ -51,6 +51,7 @@ class MyApplication : Application() {
         com.ertyu.engine.RemoteEndpointStore.init(this)
         com.ertyu.engine.BackupScheduler.ensure(this)
         com.ertyu.engine.LanguagePrefs.init(this)
+        com.ertyu.engine.BackgroundPrefs.init(this)
         com.ertyu.engine.ThumbnailPrefs.init(this)
         com.ertyu.engine.MemoryOverlayPrefs.init(this)
         

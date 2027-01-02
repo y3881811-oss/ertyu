@@ -10,12 +10,17 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -37,10 +42,34 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.ertyu.engine.ApkInstaller
 import com.ertyu.engine.PackageChangeMonitor
 import com.ertyu.engine.PermissionHelper
+
+/** 解码自定义背景图并降采样，避免大图 OOM */
+private fun loadBackgroundBitmap(path: String): Bitmap? = try {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+        null
+    } else {
+        var sample = 1
+        while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 3200) sample *= 2
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        BitmapFactory.decodeFile(path, opts)
+    }
+} catch (_: Throwable) {
+    null
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -123,12 +152,22 @@ class MainActivity : ComponentActivity() {
                 else -> systemDark
             }
             val accent = com.ertyu.ui.AccentPalette.colorOf(settings.accentColor)
-            val colorScheme = when {
+            val baseScheme = when {
                 settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
                     if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
                 dark -> darkColorScheme(primary = accent)
                 else -> lightColorScheme(primary = accent)
             }
+            // 自定义背景图片：图片铺在根布局底层，主题的 background 变透明让各屏透出来
+            val bgPath by com.ertyu.engine.BackgroundPrefs.path.collectAsState()
+            val bgScrim by com.ertyu.engine.BackgroundPrefs.scrim.collectAsState()
+            val bgBitmap by produceState<Bitmap?>(initialValue = null, bgPath) {
+                value = if (bgPath.isBlank()) null else withContext(Dispatchers.IO) {
+                    loadBackgroundBitmap(bgPath)
+                }
+            }
+            val hasBg = bgBitmap != null
+            val colorScheme = if (hasBg) baseScheme.copy(background = Color.Transparent) else baseScheme
             // 硬件键盘快捷键（平板/外接键盘）：F5 刷新、Ctrl+H 隐藏文件、Ctrl+G 网格
             val keyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { try { keyFocus.requestFocus() } catch (_: Throwable) {} }
@@ -172,16 +211,35 @@ class MainActivity : ComponentActivity() {
                 colorScheme = colorScheme
             ) {
                 CompositionLocalProvider(com.ertyu.ui.LocalListDensity provides settings.listDensity) {
-                    Surface(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .focusRequester(keyFocus)
-                                .focusable()
-                                .onPreviewKeyEvent { handleShortcut(it) }
-                        ) {
-                            AppRoot(vm)
-                            MemoryOverlay(vm)
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = if (hasBg) Color.Transparent else colorScheme.surface
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            val bmp = bgBitmap
+                            if (bmp != null) {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(baseScheme.background.copy(alpha = bgScrim / 100f))
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .focusRequester(keyFocus)
+                                    .focusable()
+                                    .onPreviewKeyEvent { handleShortcut(it) }
+                            ) {
+                                AppRoot(vm)
+                                MemoryOverlay(vm)
+                            }
                         }
                     }
                 }

@@ -1,5 +1,7 @@
 package com.ertyu
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,8 +16,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -127,5 +131,53 @@ fun SettingsAppearance(vm: MainViewModel) {
             Spacer(Modifier.width(8.dp))
             Text(label, style = MaterialTheme.typography.bodyLarge)
         }
+    }
+
+    Spacer(Modifier.height(12.dp))
+    Text("背景图片", style = MaterialTheme.typography.titleSmall)
+    val bgPath by com.ertyu.engine.BackgroundPrefs.path.collectAsState()
+    val bgScrim by com.ertyu.engine.BackgroundPrefs.scrim.collectAsState()
+    val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val ok = com.ertyu.engine.BackgroundPrefs.setImage(context, uri)
+            vm.showToast(if (ok) "背景图片已设置" else "无法读取所选图片")
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (bgPath.isBlank()) "未设置自定义背景" else "已设置自定义背景",
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                "选择一张图片铺在整个 App 底部，各界面生效",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        TextButton(onClick = { pickBg.launch("image/*") }) { Text("选择") }
+        if (bgPath.isNotBlank()) {
+            TextButton(onClick = {
+                com.ertyu.engine.BackgroundPrefs.clear(context)
+                vm.showToast("已清除背景图片")
+            }) { Text("清除") }
+        }
+    }
+    if (bgPath.isNotBlank()) {
+        Text(
+            "背景遮罩 ${bgScrim}%（越大越接近主题底色、文字越清楚）",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Slider(
+            value = bgScrim.toFloat(),
+            onValueChange = { v -> com.ertyu.engine.BackgroundPrefs.setScrim(context, v.toInt()) },
+            valueRange = 0f..100f,
+            steps = 19,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
