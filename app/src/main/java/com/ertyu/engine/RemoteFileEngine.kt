@@ -171,13 +171,13 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
     suspend fun testEndpoint(ep: RemoteEndpoint): Boolean = withContext(Dispatchers.IO) {
         try {
             when (ep.protocol) {
-                RemoteEndpoint.RemoteProtocol.SMB ->
+                RemoteProtocol.SMB ->
                     SmbFileEngine(smbConfig(ep)).testConnection()
-                RemoteEndpoint.RemoteProtocol.SFTP ->
+                RemoteProtocol.SFTP ->
                     sftpSession(ep) != null
-                RemoteEndpoint.RemoteProtocol.FTP ->
+                RemoteProtocol.FTP ->
                     ensureFtp(ep)
-                RemoteEndpoint.RemoteProtocol.WEBDAV ->
+                RemoteProtocol.WEBDAV ->
                     WebDavClient.list(
                         webDavBase(ep), "/", ep.user, RemoteEndpointStore.passwordOf(ep.id)
                     ).isSuccess
@@ -194,26 +194,26 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
         val path = pathOf(uri)
         val result = ArrayList<FileItem>()
         when (ep.protocol) {
-            RemoteEndpoint.RemoteProtocol.SMB -> {
+            RemoteProtocol.SMB -> {
                 val smb = SmbFileEngine(smbConfig(ep))
                 smb.list(smbPathUri(ep, if (path == "/") "" else path)).forEach { it ->
                     val child = childPath(path, it.name)
                     result.add(itemOf(ep.id, it.name, it.isDirectory, it.size, it.lastModified, child))
                 }
             }
-            RemoteEndpoint.RemoteProtocol.SFTP -> {
+            RemoteProtocol.SFTP -> {
                 val s = sftpSession(ep) ?: return@withContext emptyList()
                 SftpEngine.list(s, path).onFailure { return@withContext emptyList() }.getOrNull()?.forEach { e ->
                     result.add(itemOf(ep.id, e.name, e.isDir, e.size, e.modified, e.path))
                 }
             }
-            RemoteEndpoint.RemoteProtocol.FTP -> {
+            RemoteProtocol.FTP -> {
                 if (!ensureFtp(ep)) return@withContext emptyList()
                 FtpClientEngine.list(path).onFailure { return@withContext emptyList() }.getOrNull()?.forEach { e ->
                     result.add(itemOf(ep.id, e.name, e.isDir, e.size, e.modified, e.path))
                 }
             }
-            RemoteEndpoint.RemoteProtocol.WEBDAV -> {
+            RemoteProtocol.WEBDAV -> {
                 WebDavClient.list(webDavBase(ep), path, ep.user, RemoteEndpointStore.passwordOf(ep.id))
                     .onFailure { return@withContext emptyList() }
                     .getOrNull()?.forEach { e ->
@@ -228,23 +228,23 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
         val ep = endpointOrNull(uri) ?: return@withContext false
         val path = pathOf(uri)
         when (ep.protocol) {
-            RemoteEndpoint.RemoteProtocol.SMB ->
+            RemoteProtocol.SMB ->
                 SmbFileEngine(smbConfig(ep)).delete(smbPathUri(ep, path))
-            RemoteEndpoint.RemoteProtocol.SFTP -> {
+            RemoteProtocol.SFTP -> {
                 val s = sftpSession(ep) ?: return@withContext false
                 // 先判断是不是目录
                 val isDirectory = SftpEngine.list(s, path.substringBeforeLast('/', "").ifBlank { "/" })
                     .getOrNull()?.firstOrNull { it.path == path }?.isDir == true
                 SftpEngine.delete(s, path, isDirectory).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.FTP -> {
+            RemoteProtocol.FTP -> {
                 if (!ensureFtp(ep)) return@withContext false
                 val parent = parentPath(path).ifBlank { "/" }
                 val isDirectory = FtpClientEngine.list(parent).getOrNull()
                     ?.firstOrNull { it.path.trimEnd('/') == path.trimEnd('/') }?.isDir == true
                 FtpClientEngine.delete(path, isDirectory).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.WEBDAV ->
+            RemoteProtocol.WEBDAV ->
                 WebDavClient.delete(webDavBase(ep), path, ep.user, RemoteEndpointStore.passwordOf(ep.id)).isSuccess
         }
     }
@@ -254,17 +254,17 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
         val parentPath = pathOf(parent)
         val newPath = childPath(parentPath, name)
         val ok = when (ep.protocol) {
-            RemoteEndpoint.RemoteProtocol.SMB ->
+            RemoteProtocol.SMB ->
                 SmbFileEngine(smbConfig(ep)).createDirectory(smbPathUri(ep, if (parentPath == "/") "" else parentPath), name) != null
-            RemoteEndpoint.RemoteProtocol.SFTP -> {
+            RemoteProtocol.SFTP -> {
                 val s = sftpSession(ep) ?: return@withContext null
                 SftpEngine.mkdir(s, newPath).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.FTP -> {
+            RemoteProtocol.FTP -> {
                 if (!ensureFtp(ep)) return@withContext null
                 FtpClientEngine.mkdir(newPath).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.WEBDAV ->
+            RemoteProtocol.WEBDAV ->
                 WebDavClient.mkcol(webDavBase(ep), newPath, ep.user, RemoteEndpointStore.passwordOf(ep.id)).isSuccess
         }
         if (ok) uriOf(ep.id, newPath) else null
@@ -275,17 +275,17 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
         val oldPath = pathOf(uri)
         val newPath = childPath(parentPath(oldPath).ifBlank { "/" }, newName)
         val ok = when (ep.protocol) {
-            RemoteEndpoint.RemoteProtocol.SMB ->
+            RemoteProtocol.SMB ->
                 SmbFileEngine(smbConfig(ep)).rename(smbPathUri(ep, oldPath), newName) != null
-            RemoteEndpoint.RemoteProtocol.SFTP -> {
+            RemoteProtocol.SFTP -> {
                 val s = sftpSession(ep) ?: return@withContext null
                 SftpEngine.rename(s, oldPath, newPath).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.FTP -> {
+            RemoteProtocol.FTP -> {
                 if (!ensureFtp(ep)) return@withContext null
                 FtpClientEngine.rename(oldPath, newPath).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.WEBDAV ->
+            RemoteProtocol.WEBDAV ->
                 WebDavClient.move(webDavBase(ep), oldPath, newPath, ep.user, RemoteEndpointStore.passwordOf(ep.id)).isSuccess
         }
         if (ok) uriOf(ep.id, newPath) else null
@@ -406,20 +406,20 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
 
     private suspend fun createDir(ep: RemoteEndpoint, path: String): Boolean {
         return when (ep.protocol) {
-            RemoteEndpoint.RemoteProtocol.SMB ->
+            RemoteProtocol.SMB ->
                 SmbFileEngine(smbConfig(ep)).createDirectory(
                     smbPathUri(ep, parentPath(path).ifBlank { "/" }.let { if (it == "/") "" else it }),
                     nameOf(path)
                 ) != null
-            RemoteEndpoint.RemoteProtocol.SFTP -> {
+            RemoteProtocol.SFTP -> {
                 val s = sftpSession(ep) ?: return false
                 SftpEngine.mkdir(s, path).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.FTP -> {
+            RemoteProtocol.FTP -> {
                 if (!ensureFtp(ep)) return false
                 FtpClientEngine.mkdir(path).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.WEBDAV ->
+            RemoteProtocol.WEBDAV ->
                 WebDavClient.mkcol(webDavBase(ep), path, ep.user, RemoteEndpointStore.passwordOf(ep.id)).isSuccess
         }
     }
@@ -435,7 +435,7 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
     ): Boolean = withContext(Dispatchers.IO) {
         target.parentFile?.mkdirs()
         when (ep.protocol) {
-            RemoteEndpoint.RemoteProtocol.SMB -> {
+            RemoteProtocol.SMB -> {
                 withSmbShare(ep) { share ->
                     val input = smbRead(share, path) ?: return@withSmbShare false
                     input.use { inp ->
@@ -444,15 +444,15 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
                     true
                 } ?: false
             }
-            RemoteEndpoint.RemoteProtocol.SFTP -> {
+            RemoteProtocol.SFTP -> {
                 val s = sftpSession(ep) ?: return@withContext false
                 SftpEngine.download(s, path, target, onProgress).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.FTP -> {
+            RemoteProtocol.FTP -> {
                 if (!ensureFtp(ep)) return@withContext false
                 FtpClientEngine.download(path, target, onProgress).isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.WEBDAV -> {
+            RemoteProtocol.WEBDAV -> {
                 val entry = WebDavClient.Entry(nameOf(path), path, false, 0L)
                 WebDavClient.download(
                     webDavBase(ep), entry, target, ep.user, RemoteEndpointStore.passwordOf(ep.id)
@@ -467,7 +467,7 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
         val dir = parentPath(path).ifBlank { "/" }
         val name = nameOf(path)
         when (ep.protocol) {
-            RemoteEndpoint.RemoteProtocol.SMB -> {
+            RemoteProtocol.SMB -> {
                 withSmbShare(ep) { share ->
                     smbWrite(share, path) { out ->
                         file.inputStream().use { inp -> inp.copyTo(out, 64 * 1024) }
@@ -475,17 +475,17 @@ class RemoteFileEngine(private val context: Context) : FileEngine {
                     }
                 } ?: false
             }
-            RemoteEndpoint.RemoteProtocol.SFTP -> {
+            RemoteProtocol.SFTP -> {
                 val s = sftpSession(ep) ?: return@withContext false
                 SftpEngine.upload(s, file, path) { n ->
                     onProgress(if (file.length() > 0) n.toFloat() / file.length() else 1f)
                 }.isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.FTP -> {
+            RemoteProtocol.FTP -> {
                 if (!ensureFtp(ep)) return@withContext false
                 FtpClientEngine.upload(file, dir, name) { n -> onProgress(if (file.length() > 0) n.toFloat() / file.length() else 1f) }.isSuccess
             }
-            RemoteEndpoint.RemoteProtocol.WEBDAV ->
+            RemoteProtocol.WEBDAV ->
                 WebDavClient.upload(webDavBase(ep), path, file, ep.user, RemoteEndpointStore.passwordOf(ep.id), onProgress).isSuccess
         }
     }
