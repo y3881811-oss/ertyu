@@ -206,6 +206,38 @@ object WebDavClient {
             }
         }
 
+    /** 删除文件或目录（Depth: infinity 递归删目录） */
+    suspend fun delete(base: String, path: String, user: String, pass: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val c = open(urlOf(base, path), "DELETE", user, pass)
+                try {
+                    c.setRequestProperty("Depth", "infinity")
+                    val code = c.responseCode
+                    if (code !in listOf(200, 204, 404)) throw IllegalStateException("删除失败：HTTP $code")
+                } finally {
+                    c.disconnect()
+                }
+            }
+        }
+
+    /** 移动/重命名（MOVE） */
+    suspend fun move(
+        base: String, fromPath: String, toPath: String, user: String, pass: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val c = open(urlOf(base, fromPath), "MOVE", user, pass)
+            try {
+                c.setRequestProperty("Destination", urlOf(base, toPath))
+                c.setRequestProperty("Overwrite", "T")
+                val code = c.responseCode
+                if (code !in listOf(200, 201, 204)) throw IllegalStateException("移动失败：HTTP $code")
+            } finally {
+                c.disconnect()
+            }
+        }
+    }
+
     private fun unescapeXml(s: String): String = s
         .replace("&amp;", "&")
         .replace("&lt;", "<")

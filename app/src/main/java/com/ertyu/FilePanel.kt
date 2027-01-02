@@ -582,6 +582,11 @@ private fun handleItemClick(
         vm.pickFileAndFinish(item)
         return
     }
+    // 网络位置里的文件：先下载到缓存再按本地方式打开
+    if (com.ertyu.engine.RemoteFileEngine.isRemote(item.uri)) {
+        vm.openRemoteItem(item)
+        return
+    }
     val ext = item.name.substringAfterLast('.', "").lowercase()
     when {
         ext in SPLIT_APK_EXTS -> vm.installApk(item)

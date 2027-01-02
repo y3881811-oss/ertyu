@@ -160,4 +160,9 @@ object SftpEngine {
             }
         }
     }
+
+    suspend fun rename(s: SftpSession, oldPath: String, newPath: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching { s.mutex.withLock { s.channel.rename(oldPath, newPath) } }
+        }
 }

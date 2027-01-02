@@ -126,13 +126,17 @@ fun SelectionActionSheet(
     val allImages = selectedItems.isNotEmpty() && selectedItems.all { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in IMAGE_EXTS }
     val hasAudio = selectedItems.any { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in AUDIO_EXTS }
     val hasEncrypted = selectedItems.any { it.name.endsWith(".enc", ignoreCase = true) }
+    // 选中项是否全部来自网络位置（remote://），网络位置只提供精简菜单
+    val allRemote = selectedItems.isNotEmpty() &&
+        selectedItems.all { com.ertyu.engine.RemoteFileEngine.isRemote(it.uri) }
     // 文本编辑器入口：已知文本/配置名直接放行，其它（如 Termux 无扩展名启动脚本）做内容探测
     val canEditAsText = isSingle && singleItem != null && !singleItem.isDirectory &&
         run {
             val f = singleItem
-            com.ertyu.engine.TextFileDetector.knownText(f.name, false) ||
-                (com.ertyu.engine.TextFileDetector.looksLikeText(f.name, false) &&
-                    com.ertyu.engine.TextFileDetector.isProbablyText(java.io.File(f.path)))
+            val byName = com.ertyu.engine.TextFileDetector.knownText(f.name, false) ||
+                com.ertyu.engine.TextFileDetector.looksLikeText(f.name, false)
+            if (com.ertyu.engine.RemoteFileEngine.isRemote(f.uri)) byName
+            else byName && com.ertyu.engine.TextFileDetector.isProbablyText(java.io.File(f.path))
         }
 
     val sheetState = androidx.compose.material3.rememberBottomSheetState(
@@ -153,6 +157,39 @@ fun SelectionActionSheet(
                 style = MaterialTheme.typography.titleMedium
             )
             Spacer(Modifier.height(8.dp))
+
+            if (allRemote) {
+                // ================== 网络位置精简菜单 ==================
+                SheetItem("复制 (到剪贴板)") { onCopyToClipboard(); onDismiss() }
+                SheetItem("剪切 (到剪贴板)") { onCutToClipboard(); onDismiss() }
+                if (hasClipboardItems) {
+                    SheetItem("粘贴到当前目录", isPrimary = true) { onPaste(); onDismiss() }
+                }
+                if (dualPanel) {
+                    SheetItem("直接复制到对侧") { onCopyToOther(); onDismiss() }
+                    SheetItem("直接移动到对侧") { onMoveToOther(); onDismiss() }
+                }
+                if (isSingle) {
+                    SheetItem("重命名") { onBatchRename(); onDismiss() }
+                    if (canEditAsText) {
+                        onOpenInEditor?.let { cb ->
+                            SheetItem("用文本编辑器打开", isPrimary = true) { cb(singleItem); onDismiss() }
+                        }
+                    }
+                }
+                SheetItem("复制路径") {
+                    copyText("路径", selectedItems.joinToString("\n") { it.path })
+                    onDismiss()
+                }
+                SheetItem("复制文件名") {
+                    copyText("文件名", selectedItems.joinToString("\n") { it.name })
+                    onDismiss()
+                }
+                SheetItem("删除", isDanger = true) {
+                    useTrash = false
+                    showDeleteConfirm = true
+                }
+            } else {
 
             // ================== 1. 专属操作 ==================
             if (isApk) {
@@ -364,6 +401,8 @@ fun SelectionActionSheet(
                 }
             }
 
+            }
+
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -380,17 +419,21 @@ fun SelectionActionSheet(
                         else "确定删除选中的 ${selectedItems.size} 项吗？"
                     )
                     Spacer(Modifier.height(12.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable { useTrash = !useTrash }
-                    ) {
-                        Checkbox(checked = useTrash, onCheckedChange = { useTrash = it })
-                        Spacer(Modifier.width(4.dp))
-                        Text("移入回收站")
+                    if (!allRemote) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable { useTrash = !useTrash }
+                        ) {
+                            Checkbox(checked = useTrash, onCheckedChange = { useTrash = it })
+                            Spacer(Modifier.width(4.dp))
+                            Text("移入回收站")
+                        }
+                        Spacer(Modifier.height(4.dp))
                     }
-                    Spacer(Modifier.height(4.dp))
                     if (useTrash) {
                         Text("文件会先放入回收站，可后续恢复", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    } else if (allRemote) {
+                        Text("网络位置中的文件会被直接删除，无法恢复", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     } else {
                         Text("警告：文件将被彻底删除，此操作不可撤销！", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     }

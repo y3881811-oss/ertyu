@@ -42,7 +42,9 @@ class SmbFileEngine(private val config: SmbConfig) : FileEngine {
     }
 
     private fun Uri.toSmbPath(): String {
-        return path?.trimStart('/') ?: ""
+        // Android Uri 的 path 会带上 share 名（smb://host/share/xxx → /share/xxx），这里去掉它
+        val raw = path?.trimStart('/') ?: ""
+        return raw.removePrefix(config.shareName).trimStart('/')
     }
 
     override suspend fun list(uri: Uri): List<FileItem> {
@@ -189,5 +191,21 @@ class SmbFileEngine(private val config: SmbConfig) : FileEngine {
         if (mb < 1024) return String.format("%.1f MB", mb)
         val gb = mb / 1024.0
         return String.format("%.2f GB", gb)
+    }
+
+    /** 测试连接是否可用（用于打开网络位置前验证） */
+    suspend fun testConnection(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val client = SMBClient()
+            client.connect(config.host).use { connection ->
+                val session = connection.authenticate(
+                    AuthenticationContext(config.username, config.password.toCharArray(), config.domain.ifBlank { null })
+                )
+                val share = session.connectShare(config.shareName) as? DiskShare
+                share?.use { true } ?: false
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 }

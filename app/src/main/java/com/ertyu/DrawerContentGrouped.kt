@@ -150,6 +150,7 @@ fun DrawerContentGrouped(
 
             // ===== 2. 网络与远程 =====
             DrawerGroup("网络与远程", Icons.Default.Cloud) {
+                DrawerItem("网络位置（主面板浏览）", Icons.Default.Cloud) { onDismiss(); vm.openRemoteManager() }
                 DrawerItem("连接管理（已保存）", Icons.Default.Link) { onDismiss(); vm.openConnectionManager() }
                 DrawerItem("连接 SMB 共享", Icons.Default.Storage) { onDismiss(); vm.openSmbDialog() }
                 DrawerItem("连接 SFTP 服务器", Icons.Default.Cloud) { onDismiss(); vm.openSftp() }

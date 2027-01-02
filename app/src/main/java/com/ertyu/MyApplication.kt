@@ -48,6 +48,7 @@ class MyApplication : Application() {
         com.ertyu.engine.SavedSearchStore.init(this)
         com.ertyu.engine.RenamePresetStore.init(this)
         com.ertyu.engine.RemoteConnectionStore.init(this)
+        com.ertyu.engine.RemoteEndpointStore.init(this)
         com.ertyu.engine.ThumbnailPrefs.init(this)
         com.ertyu.engine.MemoryOverlayPrefs.init(this)
         

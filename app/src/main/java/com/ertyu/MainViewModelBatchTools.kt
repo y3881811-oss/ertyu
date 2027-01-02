@@ -85,6 +85,12 @@ fun MainViewModel.executeBatchRename() {
                 val newName = state.previews.getOrNull(idx)?.newName
                     ?: return@forEachIndexed
                 val path = item.uri.path ?: return@forEachIndexed
+                if (com.ertyu.engine.RemoteFileEngine.isRemote(item.uri)) {
+                    // 网络位置直接用引擎重命名，不走本地 File
+                    val renamed = engine.rename(item.uri, newName)
+                    if (renamed != null) success++ else failed++
+                    return@forEachIndexed
+                }
                 val src = File(path)
                 val dst = File(src.parentFile, newName)
                 if (dst.exists() && dst.absolutePath != src.absolutePath) {

@@ -23,6 +23,12 @@ object FtpClientEngine {
 
     private fun requireClient(): FTPClient = client ?: error("未连接 FTP 服务器")
 
+    fun isConnected(): Boolean = try {
+        client?.isConnected == true
+    } catch (_: Exception) {
+        false
+    }
+
     suspend fun connect(host: String, port: Int, user: String, password: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             mutex.withLock {
@@ -122,6 +128,51 @@ object FtpClientEngine {
                 val c = requireClient()
                 val ok = c.makeDirectory(path)
                 if (ok) Result.success(Unit) else Result.failure(Exception("创建目录失败"))
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+    }
+
+    /** 删除文件或目录（目录递归删除） */
+    suspend fun delete(path: String, isDir: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            try {
+                val c = requireClient()
+                if (!isDir) {
+                    return@withLock if (c.deleteFile(path)) Result.success(Unit)
+                    else Result.failure(Exception("删除失败"))
+                }
+                deleteDirRecursive(c, path)
+                Result.success(Unit)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+    }
+
+    private fun deleteDirRecursive(c: FTPClient, path: String) {
+        val prev = c.printWorkingDirectory()
+        if (!c.changeWorkingDirectory(path)) throw IllegalStateException("目录不存在：$path")
+        val entries = c.listFiles()
+        for (f in entries) {
+            if (f.name == "." || f.name == "..") continue
+            if (f.isDirectory) {
+                deleteDirRecursive(c, "$path/${f.name}")
+            } else {
+                c.deleteFile("$path/${f.name}")
+            }
+        }
+        c.changeWorkingDirectory(prev ?: "/")
+        c.removeDirectory(path)
+    }
+
+    suspend fun rename(oldPath: String, newPath: String): Result<Unit> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            try {
+                val c = requireClient()
+                if (c.rename(oldPath, newPath)) Result.success(Unit)
+                else Result.failure(Exception("重命名失败"))
             } catch (e: Exception) {
                 Result.failure(e)
             }

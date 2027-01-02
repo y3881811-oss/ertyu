@@ -126,12 +126,13 @@ private fun MainViewModel.executePaste(
                     ConflictAction.OVERWRITE -> {
                         // 覆盖前先把旧目标移入回收站，复制失败时用户仍可恢复
                         val oldPath = conflictItem.uri.path
-                        val trashed = if (oldPath != null) {
+                        val oldRemote = com.ertyu.engine.RemoteFileEngine.isRemote(conflictItem.uri)
+                        val trashed = if (oldPath != null && !oldRemote) {
                             RecycleBinManager.moveToTrash(
                                 getApplication(), File(oldPath), conflictItem.isDirectory, conflictItem.size
                             )
                         } else false
-                        if (!trashed) {
+                        if (!trashed && !oldRemote) {
                             // 回收站不可用时中止这项，避免不可恢复的覆盖
                             skipCount++
                             aborted = true

@@ -180,7 +180,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 flow.update { state ->
                     state.copy(currentUri = uri, rawItems = all, items = process(all, state.sortMode, state.showHidden), isLoading = false, canGoUp = parent != null)
                 }
-                if (uri.scheme != "content") uri.path?.let { p ->
+                if (uri.scheme == "file") uri.path?.let { p ->
                     val f = File(p)
                     if (f.isDirectory) {
                         com.ertyu.engine.BookmarkStore.addRecent(getApplication(), f)

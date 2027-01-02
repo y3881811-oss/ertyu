@@ -205,6 +205,10 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { com.ertyu.model.SafManagerHolder.visible.value = false }
             SafManagerScreen(vm)
         }
+        com.ertyu.model.RemoteManagerHolder.visible.collectAsState().value -> {
+            BackHandler { vm.closeRemoteManager() }
+            RemoteManagerScreen(vm)
+        }
         ConnectionManagerHolder.visible.collectAsState().value -> {
             BackHandler { vm.closeConnectionManager() }
             ConnectionManagerScreen(vm)

@@ -76,7 +76,8 @@ fun MainViewModel.batchDelete(isLeft: Boolean, useTrash: Boolean? = null) {
         var toTrashCount = 0
         targets.forEach { item ->
             val path = item.uri.path
-            if (trashEnabled && path != null) {
+            val remote = com.ertyu.engine.RemoteFileEngine.isRemote(item.uri)
+            if (!remote && trashEnabled && path != null) {
                 if (RecycleBinManager.moveToTrash(getApplication(), File(path), item.isDirectory, item.size)) toTrashCount++ else engine.delete(item.uri)
             } else { engine.delete(item.uri) }
         }
