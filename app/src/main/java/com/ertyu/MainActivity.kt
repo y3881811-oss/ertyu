@@ -213,7 +213,8 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(com.ertyu.ui.LocalListDensity provides settings.listDensity) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
-                        color = if (hasBg) Color.Transparent else colorScheme.surface
+                        color = if (hasBg) Color.Transparent else colorScheme.surface,
+                        contentColor = baseScheme.onBackground
                     ) {
                         Box(Modifier.fillMaxSize()) {
                             val bmp = bgBitmap
