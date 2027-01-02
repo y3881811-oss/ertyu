@@ -217,6 +217,10 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeExternalStorage() }
             ExternalStorageScreen(vm)
         }
+        com.ertyu.model.MediaLibraryHolder.state.collectAsState().value.visible -> {
+            BackHandler { vm.closeMediaLibrary() }
+            MediaLibraryScreen(vm)
+        }
         ConnectionManagerHolder.visible.collectAsState().value -> {
             BackHandler { vm.closeConnectionManager() }
             ConnectionManagerScreen(vm)

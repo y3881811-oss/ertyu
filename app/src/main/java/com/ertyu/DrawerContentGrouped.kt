@@ -190,6 +190,7 @@ fun DrawerContentGrouped(
             // ===== 4. 文件管理 =====
             DrawerGroup("文件管理", Icons.Default.Folder) {
                 DrawerItem("操作历史与撤销", Icons.Default.History) { onDismiss(); vm.openOperationHistory() }
+                DrawerItem("媒体库（图片/视频/音频）", Icons.Default.GridView) { onDismiss(); vm.openMediaLibrary() }
                 DrawerItem("新建文件（模板）", Icons.Default.CreateNewFolder) { onDismiss(); vm.openFileTemplate(true) }
                 DrawerItem("重复文件清理", Icons.Default.DeleteSweep) {
                     onDismiss(); vm.closeDuplicateScan(); vm.startDuplicateScan(File("/storage/emulated/0"))
