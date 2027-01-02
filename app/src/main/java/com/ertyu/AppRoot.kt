@@ -222,6 +222,10 @@ fun AppRoot(vm: MainViewModel) {
             BackHandler { vm.closeMediaLibrary() }
             MediaLibraryScreen(vm)
         }
+        com.ertyu.model.OfficePreviewHolder.state.collectAsState().value.visible -> {
+            BackHandler { vm.closeOfficePreview() }
+            OfficePreviewScreen(vm)
+        }
         ConnectionManagerHolder.visible.collectAsState().value -> {
             BackHandler { vm.closeConnectionManager() }
             ConnectionManagerScreen(vm)

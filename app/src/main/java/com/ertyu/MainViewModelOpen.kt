@@ -34,6 +34,7 @@ fun MainViewModel.openFile(item: FileItem) {
         ext in TEXT_FILE_EXTS -> openInEditor(item)
         ext in IMAGE_FILE_EXTS -> openInImageViewer(item)
         ext == "pdf" -> openPdf(item)
+        com.ertyu.engine.OfficeTextExtractor.supports(item.name) -> openOfficePreview(item)
         com.ertyu.engine.OfficeDocExts.isOfficeDoc(item.name) -> showOpenWith(item)
         // Termux 配置文件 / 无扩展名脚本等：已知文本名或内容探测为文本时直接用编辑器打开
         !item.isDirectory && item.uri.scheme == "file" &&
