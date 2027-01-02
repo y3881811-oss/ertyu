@@ -81,6 +81,48 @@ class TextFilePager(
         return PagerPage(index, lines, index > 0, hasNext, total)
     }
 
+    /** 建完整个页索引并返回总页数（大文件会顺序读一遍，放 IO 线程） */
+    @Synchronized
+    fun pageCount(): Int {
+        var i = 0
+        while (ensurePage(i)) i++
+        return starts.size
+    }
+
+    @Synchronized
+    fun pageStart(index: Int): Long {
+        ensurePage(index)
+        return starts.getOrElse(index) { size }
+    }
+
+    @Synchronized
+    fun pageEnd(index: Int): Long {
+        ensurePage(index)
+        return ends.getOrElse(index) { size }
+    }
+
+    /** 第 index 页的原始文本（保留行尾，换行统一成 \n），编辑/复制用 */
+    @Synchronized
+    fun readPageText(index: Int): String? {
+        if (index < 0 || !ensurePage(index)) return null
+        val start = starts[index]
+        val end = ends[index]
+        val len = (end - start).toInt().coerceAtLeast(0)
+        val buf = ByteArray(len)
+        var read = 0
+        RandomAccessFile(file, "r").use { raf ->
+            raf.seek(start)
+            while (read < buf.size) {
+                val n = raf.read(buf, read, buf.size - read)
+                if (n < 0) break
+                read += n
+            }
+        }
+        val bytes = if (read == buf.size) buf else buf.copyOf(read)
+        val text = String(bytes, charset)
+        return if ('\r' in text) text.replace("\r\n", "\n").replace('\r', '\n') else text
+    }
+
     /** 确保第 index 页的起止偏移已计算；返回该页是否存在 */
     private fun ensurePage(index: Int): Boolean {
         while (starts.size <= index) {

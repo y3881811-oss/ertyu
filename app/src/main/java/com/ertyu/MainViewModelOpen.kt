@@ -54,8 +54,9 @@ fun MainViewModel.openInEditor(item: FileItem) {
     else if (item.uri.scheme == "file") runCatching { java.io.File(item.path).length() }.getOrDefault(0L)
     else 0L
     if (size > LARGE_TEXT_EDIT_LIMIT) {
-        if (item.uri.scheme == "file" && size <= LARGE_TEXT_EDITOR_MAX) {
-            openLargeTextEditor(item)
+        if (item.uri.scheme == "file") {
+            if (size <= LARGE_TEXT_EDITOR_MAX) openLargeTextEditor(item)
+            else openBigTextEditor(item)
         } else {
             openLargeTextPreview(item)
         }
@@ -70,8 +71,9 @@ fun MainViewModel.openInEditor(item: FileItem) {
         if (text == com.ertyu.engine.TextCodec.SIZE_LIMIT_MESSAGE) {
             // 列表里拿不到大小（如 SAF），但读取时发现过大：同样转只读预览
             _editor.update { s -> s.copy(isOpen = false, isLoading = false) }
-            if (item.uri.scheme == "file" && java.io.File(item.path).length() <= LARGE_TEXT_EDITOR_MAX) {
-                openLargeTextEditor(item)
+            if (item.uri.scheme == "file") {
+                if (java.io.File(item.path).length() <= LARGE_TEXT_EDITOR_MAX) openLargeTextEditor(item)
+                else openBigTextEditor(item)
             } else {
                 openLargeTextPreview(item)
             }
