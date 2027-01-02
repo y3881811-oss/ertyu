@@ -6,6 +6,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -15,10 +16,15 @@ object UpdateDownloader {
 
     private const val CONNECT_TIMEOUT = 15000
     private const val READ_TIMEOUT = 30000
-    private const val SEGMENTS = 4
     private const val MIN_MULTI_BYTES = 2L * 1024 * 1024
     private const val MAX_RETRY = 3
     private const val UA = "EYU-FileManager"
+    // 自适应线程数：4–64（文件大小 + 服务器实测并发能力）
+    private const val MIN_THREADS = 4
+    private const val MAX_THREADS = 64
+    private const val MIN_BYTES_PER_THREAD = 512L * 1024
+    private const val PROBE_BYTES = 1024
+    private const val PROBE_TIMEOUT = 20000L
 
     suspend fun fetchText(url: String): String? = withContext(Dispatchers.IO) {
         try {
@@ -85,19 +91,26 @@ object UpdateDownloader {
 
             val useMulti = p.rangeOk && p.total >= MIN_MULTI_BYTES && !legacyPart.isFile
             if (useMulti) {
-                AppLogger.i("Update", "多线程下载：${ItemSizeEngine.format(p.total)}，$SEGMENTS 线程")
-                try {
-                    multiDownload(url, dest, p.total, onProgress)
-                } catch (e: UpdateCancelledException) {
-                    throw e   // 用户取消，不退回单线程
-                } catch (e: Exception) {
-                    // 分片不可用（服务器忽略 Range 等）→ 清掉分片，退回单线程
-                    AppLogger.e("Update", "多线程失败，改单线程", e)
-                    (0 until SEGMENTS).forEach {
-                        File(dest.parentFile, "${dest.name}.part.$it").delete()
+                // 自适应线程数 4–64：先按文件大小给上限，再实测服务器能承受几路并发
+                var n = adaptiveThreads(url, p.total)
+                AppLogger.i("Update", "自适应多线程：${ItemSizeEngine.format(p.total)}，$n 线程（范围 4-64）")
+                while (true) {
+                    cleanMultiParts(dest)
+                    try {
+                        if (n <= 1) {
+                            singleDownload(url, dest, onProgress)
+                        } else {
+                            multiDownload(url, dest, p.total, n, onProgress)
+                        }
+                        break
+                    } catch (e: UpdateCancelledException) {
+                        throw e   // 用户取消，不重试
+                    } catch (e: Exception) {
+                        if (n <= 1) throw e
+                        val next = maxOf(1, n / 2)
+                        AppLogger.e("Update", "$n 线程下载失败，降到 $next 线程重试", e)
+                        n = next
                     }
-                    File(dest.parentFile, dest.name + ".part").delete()
-                    singleDownload(url, dest, onProgress)
                 }
             } else {
                 if (p.rangeOk && legacyPart.isFile) {
@@ -108,17 +121,84 @@ object UpdateDownloader {
         }
     }
 
+    // ---------------- 自适应线程数 ----------------
+
+    /** 每线程至少 512KB：文件 >=2MB 时线程数上限在 4..64，文件更小返回 1 */
+    private fun idealThreadsForSize(total: Long): Int = when {
+        total < MIN_MULTI_BYTES -> 1
+        else -> (total / MIN_BYTES_PER_THREAD)
+            .coerceIn(MIN_THREADS.toLong(), MAX_THREADS.toLong()).toInt()
+    }
+
+    /**
+     * 自适应线程数：从 4 开始，服务器能承受就翻倍直到 64（同时受文件大小上限约束）；
+     * 连 4 都不行就依次降 2、1。服务器正常时结果落在 4..64。
+     */
+    private suspend fun adaptiveThreads(url: String, total: Long): Int {
+        val sizeCap = idealThreadsForSize(total)
+        if (sizeCap <= 1) return 1
+        var cur = minOf(MIN_THREADS, sizeCap)
+        if (canHandle(url, cur)) {
+            while (cur < sizeCap) {
+                val next = minOf(cur * 2, sizeCap)
+                if (next == cur) break
+                if (canHandle(url, next)) cur = next else break
+            }
+            return cur
+        }
+        var lower = cur / 2
+        while (lower >= 1) {
+            if (canHandle(url, lower)) return lower
+            lower /= 2
+        }
+        return 1
+    }
+
+    /** 同时发 n 个 1KB Range 请求，全部返回 206 且读满才认为服务器能承受 n 路并发 */
+    private suspend fun canHandle(url: String, n: Int): Boolean = try {
+        withTimeout(PROBE_TIMEOUT) {
+            coroutineScope {
+                (0 until n).map { i ->
+                    async(Dispatchers.IO) {
+                        val start = i.toLong() * PROBE_BYTES
+                        val end = start + PROBE_BYTES - 1
+                        val conn = open(url, "bytes=$start-$end")
+                        try {
+                            if (conn.responseCode != 206) return@async false
+                            val buf = ByteArray(PROBE_BYTES)
+                            var got = 0
+                            conn.inputStream.use { input ->
+                                while (got < PROBE_BYTES) {
+                                    val len = input.read(buf, got, buf.size - got)
+                                    if (len < 0) break
+                                    got += len
+                                }
+                            }
+                            got >= PROBE_BYTES
+                        } finally {
+                            try { conn.disconnect() } catch (_: Exception) {}
+                        }
+                    }
+                }.awaitAll().all { it }
+            }
+        }
+    } catch (_: Exception) {
+        false
+    }
+
     // ---------------- 多线程 ----------------
 
     private suspend fun multiDownload(
         url: String,
         dest: File,
         total: Long,
+        threads: Int,
         onProgress: (Long, Long) -> Unit
     ) {
         val base = File(dest.parentFile, dest.name + ".part")
-        val segLen = (total + SEGMENTS - 1) / SEGMENTS
-        val sizes = LongArray(SEGMENTS)
+        val count = threads.coerceIn(1, MAX_THREADS)
+        val segLen = (total + count - 1) / count
+        val sizes = LongArray(count)
         var lastPercent = -1
 
         fun report() {
@@ -131,7 +211,7 @@ object UpdateDownloader {
         }
 
         coroutineScope {
-            (0 until SEGMENTS).map { i ->
+            (0 until count).map { i ->
                 async(Dispatchers.IO) {
                     val start = i * segLen
                     val end = minOf(total - 1, start + segLen - 1)
@@ -188,7 +268,7 @@ object UpdateDownloader {
         if (merged.exists()) merged.delete()
         FileOutputStream(merged).use { out ->
             val buf = ByteArray(256 * 1024)
-            for (i in 0 until SEGMENTS) {
+            for (i in 0 until count) {
                 val segFile = File(dest.parentFile, "${base.name}.$i")
                 if (!segFile.isFile) continue
                 segFile.inputStream().use { input ->
@@ -206,9 +286,16 @@ object UpdateDownloader {
                 "下载不完整（${ItemSizeEngine.format(merged.length())}/${ItemSizeEngine.format(expected)}），可重试继续"
             )
         }
-        (0 until SEGMENTS).forEach { File(dest.parentFile, "${base.name}.$it").delete() }
+        (0 until count).forEach { File(dest.parentFile, "${base.name}.$it").delete() }
         finish(merged, dest)
         onProgress(dest.length(), expected)
+    }
+
+    /** 清理所有可能残留的分片（0..63）与合并目标 .part */
+    private fun cleanMultiParts(dest: File) {
+        val base = File(dest.parentFile, dest.name + ".part")
+        for (i in 0 until MAX_THREADS) File(dest.parentFile, "${base.name}.$i").delete()
+        if (base.isFile) base.delete()
     }
 
     // ---------------- 单线程 ----------------
