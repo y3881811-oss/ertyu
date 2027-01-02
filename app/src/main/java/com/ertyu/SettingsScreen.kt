@@ -47,7 +47,7 @@ fun SettingsScreen(vm: MainViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("设置") },
+                title = { Text(tr("设置")) },
                 navigationIcon = {
                     IconButton(onClick = { vm.closeSettings() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
@@ -87,7 +87,7 @@ fun SettingsScreen(vm: MainViewModel) {
             Spacer(Modifier.height(16.dp)); SectionTitle("浏览")
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("默认显示隐藏文件", style = MaterialTheme.typography.bodyLarge)
+                    Text(tr("默认显示隐藏文件"), style = MaterialTheme.typography.bodyLarge)
                     Text("开启后每次打开目录都会显示以 . 开头的文件", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = settings.showHiddenByDefault, onCheckedChange = { vm.setShowHiddenDefault(it) })
@@ -95,7 +95,7 @@ fun SettingsScreen(vm: MainViewModel) {
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("隐藏系统文件", style = MaterialTheme.typography.bodyLarge)
+                    Text(tr("隐藏系统文件"), style = MaterialTheme.typography.bodyLarge)
                     Text("列表里不显示 Android / DCIM / Download 等常见系统目录，不影响真实文件", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = hideSystem, onCheckedChange = {
@@ -106,7 +106,7 @@ fun SettingsScreen(vm: MainViewModel) {
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("显示图片/视频缩略图", style = MaterialTheme.typography.bodyLarge)
+                    Text(tr("显示图片/视频缩略图"), style = MaterialTheme.typography.bodyLarge)
                     Text("关闭后列表只显示文件图标，滚动更流畅、更省电", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = showThumbnails, onCheckedChange = {
@@ -116,7 +116,7 @@ fun SettingsScreen(vm: MainViewModel) {
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("使用回收站", style = MaterialTheme.typography.bodyLarge)
+                    Text(tr("使用回收站"), style = MaterialTheme.typography.bodyLarge)
                     Text("删除文件时默认移入回收站，防止误删", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = settings.useRecycleBin, onCheckedChange = { vm.setUseRecycleBin(it) })
@@ -171,5 +171,5 @@ fun SettingsScreen(vm: MainViewModel) {
 
 @Composable
 internal fun SectionTitle(text: String) {
-    Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
+    Text(text = tr(text), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
 }

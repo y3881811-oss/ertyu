@@ -23,6 +23,7 @@ object SettingsStore {
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_ACCENT_COLOR = "accent_color"
     private const val KEY_LIST_DENSITY = "list_density"
+    private const val KEY_DYNAMIC_COLOR = "dynamic_color"
 
     fun load(context: Context): AppSettings {
         val sp = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -54,7 +55,8 @@ object SettingsStore {
             customPaths = customPaths,
             themeMode = sp.getInt(KEY_THEME_MODE, 0),
             accentColor = sp.getInt(KEY_ACCENT_COLOR, 0),
-            listDensity = sp.getInt(KEY_LIST_DENSITY, 1)
+            listDensity = sp.getInt(KEY_LIST_DENSITY, 1),
+            dynamicColor = sp.getBoolean(KEY_DYNAMIC_COLOR, false)
         )
     }
 
@@ -78,6 +80,7 @@ object SettingsStore {
             .putInt(KEY_THEME_MODE, s.themeMode)
             .putInt(KEY_ACCENT_COLOR, s.accentColor)
             .putInt(KEY_LIST_DENSITY, s.listDensity)
+            .putBoolean(KEY_DYNAMIC_COLOR, s.dynamicColor)
             .apply()
     }
 }

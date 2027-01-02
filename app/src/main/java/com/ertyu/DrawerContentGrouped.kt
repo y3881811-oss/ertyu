@@ -365,7 +365,7 @@ private fun DrawerGroup(
         ) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.padding(horizontal = 8.dp))
-            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(tr(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Icon(
                 if (expanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
                 contentDescription = if (expanded) "收起" else "展开"
@@ -380,7 +380,7 @@ private fun DrawerGroup(
 @Composable
 private fun DrawerItem(label: String, icon: ImageVector, onClick: () -> Unit) {
     NavigationDrawerItem(
-        label = { Text(label) },
+        label = { Text(tr(label)) },
         icon = { Icon(icon, contentDescription = null) },
         selected = false,
         onClick = onClick,

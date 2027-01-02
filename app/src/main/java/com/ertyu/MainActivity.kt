@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
@@ -121,6 +123,12 @@ class MainActivity : ComponentActivity() {
                 else -> systemDark
             }
             val accent = com.ertyu.ui.AccentPalette.colorOf(settings.accentColor)
+            val colorScheme = when {
+                settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                    if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
+                dark -> darkColorScheme(primary = accent)
+                else -> lightColorScheme(primary = accent)
+            }
             // 硬件键盘快捷键（平板/外接键盘）：F5 刷新、Ctrl+H 隐藏文件、Ctrl+G 网格
             val keyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { try { keyFocus.requestFocus() } catch (_: Throwable) {} }
@@ -161,8 +169,7 @@ class MainActivity : ComponentActivity() {
             }
 
             MaterialTheme(
-                colorScheme = if (dark) darkColorScheme(primary = accent)
-                else lightColorScheme(primary = accent)
+                colorScheme = colorScheme
             ) {
                 CompositionLocalProvider(com.ertyu.ui.LocalListDensity provides settings.listDensity) {
                     Surface(modifier = Modifier.fillMaxSize()) {

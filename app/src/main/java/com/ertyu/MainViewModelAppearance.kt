@@ -16,3 +16,9 @@ fun MainViewModel.setAccentColor(index: Int) {
     SettingsStore.save(getApplication(), _settingsState.value)
     AppLogger.i("Settings", "强调色 -> $index")
 }
+
+fun MainViewModel.setDynamicColor(enabled: Boolean) {
+    _settingsState.update { it.copy(dynamicColor = enabled) }
+    SettingsStore.save(getApplication(), _settingsState.value)
+    AppLogger.i("Settings", "Material You 动态取色 -> $enabled")
+}

@@ -77,21 +77,21 @@ fun FileToolbar(
         }
 
         TextButton(onClick = onToggleFilter, contentPadding = PaddingValues(horizontal = 6.dp)) {
-            Text(if (filterActive) "筛选中" else "过滤", style = MaterialTheme.typography.labelSmall,
+            Text(tr(if (filterActive) "筛选中" else "过滤"), style = MaterialTheme.typography.labelSmall,
                 color = if (filterActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         }
 
         Box {
             TextButton(onClick = { showExportMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                Text("导出", style = MaterialTheme.typography.labelSmall)
+                Text(tr("导出"), style = MaterialTheme.typography.labelSmall)
             }
             DropdownMenu(expanded = showExportMenu, onDismissRequest = { showExportMenu = false }) {
                 DropdownMenuItem(
-                    text = { Text("导出当前列表为 CSV") },
+                    text = { Text(tr("导出当前列表为 CSV")) },
                     onClick = { showExportMenu = false; vm.exportCurrentList(isLeft, com.ertyu.engine.ListExporter.Format.CSV) }
                 )
                 DropdownMenuItem(
-                    text = { Text("导出当前列表为 HTML") },
+                    text = { Text(tr("导出当前列表为 HTML")) },
                     onClick = { showExportMenu = false; vm.exportCurrentList(isLeft, com.ertyu.engine.ListExporter.Format.HTML) }
                 )
             }
